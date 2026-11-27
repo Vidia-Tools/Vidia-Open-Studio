@@ -249,7 +249,7 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
 
         // Subscribe to progress before submit so no events are missed.
         wsManager.connect(generation_id);
-        state.setCurrentHelperText('Connecting to server...');
+        state.setCurrentHelperText('Submitting generation...');
 
         sendGAEvent('generation_api_request_sent', {
             event_category: GA_EVENT_CATEGORIES.GENERATION_FUNNEL,
@@ -268,6 +268,7 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
             const envelope = result.error ? result : { error: result.message || `Submit failed (${response.status})` };
             throw Object.assign(new Error(envelope.error), { stage: envelope.stage, generation_id });
         }
+        if (result.runId) wsManager.showHostedJobPhase('queued');
 
         // Watchdog (a): backend health poll loop. GET /api/vidiaGeneration/status every
         // 2s x 60 via API_BASE. Transitions the bar from 'starting' -> 'active' and
@@ -277,7 +278,7 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
         (async () => {
             const POLL_MS = 2000;
             const MAX_POLLS = 60;
-            for (let i = 0; i < MAX_POLLS; i++) {
+            for (let i = 0; i < MAX_POLLS && state.getIsGenerating() && wsManager.clientId === generation_id; i++) {
                 try {
                     const resp = await fetch(`${API_BASE}/api/vidiaGeneration/status?generation_id=${encodeURIComponent(generation_id)}`, {
                         method: 'GET',
@@ -285,6 +286,7 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
                     });
                     if (resp.ok) {
                         const data = await resp.json();
+                        if (!state.getIsGenerating() || wsManager.clientId !== generation_id) return;
                         const health = data?.health || 'unhealthy';
                         const jobStatus = data?.job?.status || null;
                         if (jobStatus === 'failed') {
@@ -297,11 +299,13 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
                             return;
                         }
                         if (health === 'starting') {
+                            wsManager.showHostedJobPhase('starting');
                             try { setProgressBarState('starting'); } catch (_) {}
                             updateNotification('Worker starting...', true, false, 0);
                             const p = typeof data?.startupProgressPercent === 'number' ? data.startupProgressPercent : 5;
                             try { setHeaderStartupProgress(p); } catch (_) {}
                         } else if (health === 'ok') {
+                            wsManager.showHostedJobPhase('active');
                             if (wsManager.connectionState === 'reconnecting') {
                                 try { setProgressBarState('reconnecting'); } catch (_) {}
                             } else {

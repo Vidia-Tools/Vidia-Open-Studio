@@ -19,6 +19,13 @@ const CONNECTION_STATES = {
     FAILED: 'failed'
 };
 
+const HOSTED_JOB_PHASES = {
+    submitting: 'Submitting generation...',
+    queued: 'Accepted. Waiting for a worker...',
+    starting: 'Worker starting...',
+    active: 'Generating...',
+};
+
 function getAnimationElements() {
     return {
         resultContent: document.querySelector('.result-content'),
@@ -65,6 +72,16 @@ class WebSocketManager {
      */
     getConnectedClientId() {
         return this.connectedClientId;
+    }
+
+    showHostedJobPhase(phase) {
+        if (!RUNPOD_MODE || !state.getIsGenerating() || state.getWorkflowCompleted()) return;
+
+        // Leave specific progress text in place and ignore late, older status updates.
+        const phases = Object.values(HOSTED_JOB_PHASES);
+        const current = phases.indexOf(state.getCurrentHelperText());
+        const next = phases.indexOf(HOSTED_JOB_PHASES[phase]);
+        if (current >= 0 && next > current) state.setCurrentHelperText(phases[next]);
     }
 
     connect(clientId) {
@@ -361,6 +378,7 @@ class WebSocketManager {
 
     handleExecuting(execData) {
         if (execData.node) {
+            this.showHostedJobPhase('active');
             try { setProgressBarState('active'); } catch (_) {}
             // Hide startup loader on first liveness (executing)
             try { hideHeaderStartupProgress(); } catch (_) {}
@@ -403,6 +421,7 @@ class WebSocketManager {
     }
 
     handleProgress(progressData) {
+        this.showHostedJobPhase('active');
         // Mark that we've received at least one progress update
         this.hasReceivedProgress = true;
         logDebug('Progress update received, marked hasReceivedProgress = true');
@@ -574,6 +593,7 @@ class WebSocketManager {
     }
 
     handleHeartbeat(heartbeatData) {
+        this.showHostedJobPhase('active');
         // Update last heartbeat timestamp
         this.lastHeartbeatAt = Date.now();
 
