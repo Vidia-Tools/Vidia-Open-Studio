@@ -5,7 +5,13 @@ import { MESSAGES } from '../config/helper-messages.js';
 import * as state from './state.js';
 // Import standard notification functions
 import { showToastNotification, showErrorNotification, updateNotification, handleFatalError } from '../ui/helpers.js';
-import { setProgressBarState, hideHeaderStartupProgress, setStageProgress } from '../ui/progress.js';
+import {
+    setProgressBarState,
+    hideHeaderStartupProgress,
+    setStageProgress,
+    showModelPreparation,
+    hideModelPreparation,
+} from '../ui/progress.js';
 import { startAnimation, stopAnimation } from '../ui/animations.js';
 
 const logDebug = createLogger('WebSocket');
@@ -261,6 +267,10 @@ class WebSocketManager {
             case 'executing':
                 this.handleExecuting(data.data);
                 break;
+
+            case 'model_preparation':
+                this.handleModelPreparation(data.data);
+                break;
             
             case 'progress':
                 this.handleProgress(data.data);
@@ -327,6 +337,7 @@ class WebSocketManager {
             state.setIsGenerating(false); // Clear generating state
             showErrorNotification(reconnectData.error || 'The job failed while you were disconnected.');
         } else if (reconnectData.status === 'in_progress' || reconnectData.status === 'pending') {
+            if (this.handleModelPreparation(reconnectData.modelPreparation || reconnectData.progress)) return;
             logDebug('Reconnected to a job in progress.');
             this.hasReceivedProgress = true; // We have the state, so mark as received.
             if (reconnectData.progress) {
@@ -351,6 +362,7 @@ class WebSocketManager {
             logDebug(`VideoReady generation_id mismatch: received ${gid}, expected ${this.connectedClientId}`);
             return;
         }
+        hideModelPreparation();
 
         // Set run details (incl. resolved_seed, plan 10.5.5) and mark as completed.
         if (data.videoUrl) {
@@ -378,6 +390,7 @@ class WebSocketManager {
 
     handleExecuting(execData) {
         if (execData.node) {
+            hideModelPreparation();
             this.showHostedJobPhase('active');
             try { setProgressBarState('active'); } catch (_) {}
             // Hide startup loader on first liveness (executing)
@@ -420,7 +433,16 @@ class WebSocketManager {
         }
     }
 
+    handleModelPreparation(progressData) {
+        if (!RUNPOD_MODE || !state.getIsGenerating() || state.getWorkflowCompleted()) return false;
+        if (!showModelPreparation(progressData)) return false;
+        this.lastHeartbeatAt = Date.now();
+        hideHeaderStartupProgress();
+        return true;
+    }
+
     handleProgress(progressData) {
+        hideModelPreparation();
         this.showHostedJobPhase('active');
         // Mark that we've received at least one progress update
         this.hasReceivedProgress = true;
@@ -484,6 +506,7 @@ class WebSocketManager {
     }
 
     handleWorkflowError(errorData) {
+        hideModelPreparation();
         // Guard: ignore errors arriving after video was already delivered successfully.
         // When the RunPod worker shuts down post-completion, the backend may send a
         // "terminated" error even though the generation succeeded. Silently drop it.

@@ -27,6 +27,7 @@ import {
     setProgressBarState,
     setHeaderStartupProgress,
     hideHeaderStartupProgress,
+    hideModelPreparation,
 } from '../../ui/progress.js';
 import { updateCredits } from '../pricing.js';
 import { MESSAGES } from '../../config/helper-messages.js';
@@ -213,6 +214,7 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
     state.resetProgress();
     state.clearRunDetails();
     state.setWorkflowCompleted(false);
+    hideModelPreparation();
     clearResult();
     setButtonsDisabled(true);
     try { setProgressBarState('starting'); } catch (_) {}
@@ -305,6 +307,7 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
                             const p = typeof data?.startupProgressPercent === 'number' ? data.startupProgressPercent : 5;
                             try { setHeaderStartupProgress(p); } catch (_) {}
                         } else if (health === 'ok') {
+                            wsManager.handleModelPreparation(data?.job?.modelPreparation || data?.job?.progress);
                             wsManager.showHostedJobPhase('active');
                             if (wsManager.connectionState === 'reconnecting') {
                                 try { setProgressBarState('reconnecting'); } catch (_) {}
@@ -444,6 +447,7 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
         return;
     } finally {
         if (state.getIsGenerating()) state.setIsGenerating(false);
+        hideModelPreparation();
         setButtonsDisabled(false);
         try { stopAnimation(animationElements()); } catch (_) {}
         closeGenericModal();
