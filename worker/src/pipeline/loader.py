@@ -106,15 +106,14 @@ def scan_tags(title):
     return in_slots, out_tag, params
 
 
-def _inject_param(node, key, value):
+def _inject_param(node, key, value, *, bind_clip_strength=False):
     """Set a {param} value on the right widget input. Returns True on success."""
     inputs = node.get("inputs", {})
     widgets = {k: v for k, v in inputs.items() if not isinstance(v, list)}
     if key in widgets:
         inputs[key] = value
         return True
-    # 2026-07-04: speed_lora_strength must set both model+clip (Prod parity).
-    if key == "speed_lora_strength" and "strength_model" in widgets and "strength_clip" in widgets:
+    if (key == "speed_lora_strength" or bind_clip_strength) and "strength_model" in widgets and "strength_clip" in widgets:
         inputs["strength_model"] = value
         inputs["strength_clip"] = value
         return True
@@ -213,11 +212,25 @@ def load_stage(workflow_path, stage_name, generation_id, params, file_paths,
             base = inputs.get("output_file_path", text_output_dir or "")
             info["text_outputs"][name] = f"{base}/{prefix}_{name}.{ext}"
 
+        tagged_style_lora = node.get("class_type") == "LoraLoader" and "style_lora" in param_keys
+        sdxl_style_lora = tagged_style_lora and "lora_strength" in param_keys
+        node_params = params
+        if tagged_style_lora and "style_lora" in params:
+            style = params["style_lora"]
+            if style is None or (isinstance(style, str) and not style.strip()):
+                # Comfy validates the selector even when both strengths are zero.
+                if sdxl_style_lora:
+                    node_params = {**params, "style_lora": inputs["lora_name"], "lora_strength": 0}
+                elif (stage_name == "detailer"
+                      and inputs.get("strength_model") == inputs.get("strength_clip") == 0):
+                    node_params = {**params, "style_lora": inputs["lora_name"]}
+
         for key in param_keys:
-            if key not in params:
+            if key not in node_params:
                 info["params_unresolved"].append((node_id, key))
                 continue
-            if _inject_param(node, key, params[key]):
+            if _inject_param(node, key, node_params[key],
+                             bind_clip_strength=sdxl_style_lora and key == "lora_strength"):
                 info["params_resolved"].append((node_id, key))
             else:
                 info["params_unresolved"].append((node_id, key))

@@ -182,22 +182,6 @@
       "title": "Simple Detector for Video (SEGS)"
     }
   },
-  "26": {
-    "inputs": {
-      "facedetection": "retinaface_resnet50",
-      "model": "codeformer-v0.1.0.pth",
-      "visibility": 0.65,
-      "codeformer_weight": 0.5,
-      "image": [
-        "9",
-        0
-      ]
-    },
-    "class_type": "ReActorRestoreFace",
-    "_meta": {
-      "title": "Restore Face 🌌 ReActor"
-    }
-  },
   "27": {
     "inputs": {
       "ckpt_name": "Juggernaut-X-RunDiffusion.safetensors"

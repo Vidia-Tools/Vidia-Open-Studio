@@ -21,6 +21,7 @@
 # --- Root metadata, docs, scripts ---
 .gitignore
 .env.example
+LICENSE
 README.md
 DEPLOY.md
 KNOWN_ISSUES.md

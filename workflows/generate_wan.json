@@ -432,7 +432,7 @@
   },
   "1126": {
     "inputs": {
-      "skip_initial_frames": [
+      "split_index": [
         "1143",
         0
       ],
@@ -441,7 +441,7 @@
         0
       ]
     },
-    "class_type": "FrameSkipping",
+    "class_type": "VHS_SplitImages",
     "_meta": {
       "title": "Frame Skipping"
     }
@@ -467,7 +467,7 @@
       ],
       "on_false": [
         "1126",
-        0
+        2
       ]
     },
     "class_type": "easy ifElse",
@@ -950,16 +950,17 @@
   },
   "1163": {
     "inputs": {
-      "input1": [
+      "cmp": "a > b",
+      "a": [
         "105",
         3
       ],
-      "input2": [
+      "b": [
         "105",
         4
       ]
     },
-    "class_type": "LogicGateCompare",
+    "class_type": "ImpactCompare",
     "_meta": {
       "title": "ABiggerThanB"
     }
@@ -1153,7 +1154,7 @@
   },
   "1231": {
     "inputs": {
-      "keep_frames": [
+      "split_index": [
         "1235",
         0
       ],
@@ -1162,7 +1163,7 @@
         0
       ]
     },
-    "class_type": "FrameTruncating",
+    "class_type": "VHS_SplitImages",
     "_meta": {
       "title": "Frame Truncating"
     }

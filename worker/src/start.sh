@@ -35,7 +35,11 @@ else
 fi
 
 # Fix for cg-quicknodes pyarrow dependency
-/usr/bin/python3 -m pip install -U pyarrow datasets >/dev/null 2>&1 || true
+# Model-store images bundle their node dependencies at build time. Upgrading
+# datasets here can replace the Hugging Face Hub version required by ComfyUI.
+if [ -z "${MODEL_STORE_MANIFEST:-}" ]; then
+    /usr/bin/python3 -m pip install -U pyarrow datasets >/dev/null 2>&1 || true
+fi
 
 # --- Patch for RES4LYF ---
 if grep -q "from utils.install_util import" /ComfyUI/app/frontend_management.py 2>/dev/null; then
@@ -68,7 +72,18 @@ log "[Startup] All runtime hotfixes applied."
 
 # Set paths based on deployment mode
 COMFY_PATH=/ComfyUI
-if [ "$DEPLOYMENT_MODE" = "pod" ]; then
+if [ -n "${MODEL_STORE_MANIFEST:-}" ]; then
+    : "${MODEL_STORE_ROOT:?Set MODEL_STORE_ROOT for the model store}"
+    : "${MODEL_STORE_NODE_DIR:?Set MODEL_STORE_NODE_DIR for the model store}"
+    [ -r "$MODEL_STORE_MANIFEST" ] && [ -d "$MODEL_STORE_NODE_DIR" ] || exit 1
+    BASE_PATH="$(dirname "$MODEL_STORE_ROOT")"
+    mkdir -p "$MODEL_STORE_ROOT"
+    [ "$MODEL_STORE_ROOT" = "$BASE_PATH/models" ] || exit 1
+    if [ ! -e "$BASE_PATH/nodes" ]; then
+        ln -s "$MODEL_STORE_NODE_DIR" "$BASE_PATH/nodes" || exit 1
+    fi
+    [ "$(readlink "$BASE_PATH/nodes")" = "$MODEL_STORE_NODE_DIR" ] || exit 1
+elif [ "$DEPLOYMENT_MODE" = "pod" ]; then
     BASE_PATH=/workspace
     log "Deployment mode detected: POD"
 else
@@ -148,7 +163,9 @@ if [ -n "${VIDIA_NODE_DEPLOY_KEY:-}" ] && [ -f "$VIDIA_NODE_DEPLOY_KEY" ]; then
     log "  vidia-open-studio-node deploy key loaded"
 fi
 
-if [ -d "$VIDIA_NODE_PATH/.git" ]; then
+if [ -n "${MODEL_STORE_MANIFEST:-}" ]; then
+    [ -d "$VIDIA_NODE_PATH" ] || exit 1
+elif [ -d "$VIDIA_NODE_PATH/.git" ]; then
     cd "$VIDIA_NODE_PATH" && git fetch --depth=1 origin "$VIDIA_NODE_REPO_REF" \
         && git reset --hard "origin/$VIDIA_NODE_REPO_REF" \
         && NODE_CLONED=true \
@@ -211,6 +228,12 @@ else
     log "  [SKIP] VideoHelperSuite not installed."
 fi
 
+# Load bundled workflow nodes without writing to the models or node volume.
+COMFY_WORKFLOW_NODE_ARGS=()
+if [ -r /opt/vidia-workflows/extra_model_paths.yaml ]; then
+    COMFY_WORKFLOW_NODE_ARGS=(--extra-model-paths-config /opt/vidia-workflows/extra_model_paths.yaml)
+fi
+
 # Start services based on the deployment mode
 if [ "$DEPLOYMENT_MODE" = "pod" ]; then
     # --- POD MODE ---
@@ -237,7 +260,7 @@ if [ "$DEPLOYMENT_MODE" = "pod" ]; then
     log "ComfyUI attention args: $COMFY_ATTENTION_ARGS"
     python3 $COMFY_PATH/main.py --listen 0.0.0.0 \
                   --port 3000 \
-                  $COMFY_ATTENTION_ARGS &
+                  "${COMFY_WORKFLOW_NODE_ARGS[@]}" $COMFY_ATTENTION_ARGS &
 
     log "Both services are running. Script will now wait."
     wait -n
@@ -247,7 +270,7 @@ elif [ "$DEPLOYMENT_MODE" = "serverless" ]; then
     log "Starting services for SERVERLESS mode..."
     COMFY_ATTENTION_ARGS="${COMFY_ATTENTION_ARGS:---force-fp16}"
     log "ComfyUI attention args: $COMFY_ATTENTION_ARGS"
-    python3 $COMFY_PATH/main.py --disable-auto-launch $COMFY_ATTENTION_ARGS --verbose > /tmp/comfy.log 2>&1 &
+    python3 $COMFY_PATH/main.py --disable-auto-launch "${COMFY_WORKFLOW_NODE_ARGS[@]}" $COMFY_ATTENTION_ARGS --verbose > /tmp/comfy.log 2>&1 &
     COMFY_PID=$!
 
     log "Waiting for ComfyUI to be ready (PID: $COMFY_PID)..."
@@ -274,7 +297,7 @@ elif [ "$DEPLOYMENT_MODE" = "serverless" ]; then
     COMFY_READY_PERCENT=90
 
     is_http_ready() {
-        curl -sf -m 1 "http://127.0.0.1:8188" >/dev/null 2>&1
+        curl -sf -m 1 "http://127.0.0.1:8188/system_stats" >/dev/null 2>&1
     }
 
     send_heartbeat() {
@@ -300,7 +323,9 @@ elif [ "$DEPLOYMENT_MODE" = "serverless" ]; then
             CURRENT_STEP="http_ready"
         fi
 
-        if grep -q "All startup tasks have been completed" /tmp/comfy.log 2>/dev/null; then
+        # Bundled workers do not depend on ComfyUI Manager or its startup log.
+        if { [ -n "${MODEL_STORE_MANIFEST:-}" ] && [ "$CURRENT_PERCENT" -ge "$HTTP_READY_PERCENT" ]; } ||
+            { [ -z "${MODEL_STORE_MANIFEST:-}" ] && grep -q "All startup tasks have been completed" /tmp/comfy.log 2>/dev/null; }; then
             send_heartbeat $COMFY_READY_PERCENT "comfy_ready"
             break
         fi

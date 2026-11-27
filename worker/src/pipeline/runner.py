@@ -12,11 +12,12 @@ import random
 import time
 
 from comfy_support import (
-    COMFY_POLLING_INTERVAL_MS, COMFY_POLLING_MAX_RETRIES,
-    LOG_THROTTLE_SECONDS, StageRelay, logger, get_history, get_queue,
+    COMFY_HOST, COMFY_POLLING_INTERVAL_MS, COMFY_POLLING_MAX_RETRIES,
+    LOG_THROTTLE_SECONDS, ComfyPromptRejected, StageRelay, logger, get_history, get_queue,
     queue_workflow,
 )
 from pipeline import loader
+from model_assets import ModelPreparationError, connected_to_output_nodes, prepare_models
 
 import requests
 
@@ -152,22 +153,6 @@ def _save_state(state_path, state):
     os.makedirs(os.path.dirname(state_path), exist_ok=True)
     with open(state_path, "w") as f:
         json.dump(state, f)
-
-
-def _format_node_errors(node_errors):
-    """Flatten ComfyUI /prompt node_errors into one human-readable line.
-
-    Shape (per ComfyUI): {node_id: {class_type, errors: [{message, details}]}}.
-    """
-    parts = []
-    for node_id, err in node_errors.items():
-        class_type = err.get("class_type", "?")
-        for e in err.get("errors", []):
-            msg = e.get("message", "unknown error")
-            details = e.get("details", "")
-            parts.append(f"{class_type} (node {node_id}): {msg}"
-                         + (f" [{details}]" if details else ""))
-    return "; ".join(parts) or json.dumps(node_errors)[:300]
 
 
 def _apply_runtime_defaults(params):
@@ -341,7 +326,31 @@ def _stall_diagnostics(prompt_id):
         + "; ".join(parts))
 
 
-def _neutralize_cloud_branch(graph):
+def _outpaint_comparison_is_false(graph, condition):
+    """Recognize a false constant comparison on the Outpaint AND gate."""
+    def linked_inputs(link, class_type):
+        if not isinstance(link, list) or len(link) != 2 or not isinstance(link[0], str) or link[1] != 0:
+            return {}
+        node = graph.get(link[0], {})
+        return node.get("inputs", {}) if node.get("class_type") == class_type else {}
+
+    gate = linked_inputs(condition, "ImpactLogicalOperators")
+    if gate.get("operator") == "and":
+        widgets = ("bool_a", "bool_b")
+    else:
+        gate = linked_inputs(condition, "LogicGateAnd")
+        widgets = ("input1", "input2")
+    for widget in widgets:
+        compare = linked_inputs(gate.get(widget), "easy compare")
+        if compare.get("comparison") == "a > b":
+            a = linked_inputs(compare.get("a"), "easy int").get("value")
+            b = linked_inputs(compare.get("b"), "easy int").get("value")
+            if type(a) is int and type(b) is int and a <= b:
+                return True
+    return False
+
+
+def _neutralize_cloud_branch(graph, stage_name=None, output_node=None):
     """Make eager ImpactConditionalBranch evaluation harmless when cond is False.
 
     Impact Pack's ImpactConditionalBranch is documented as lazy, but if the
@@ -355,14 +364,24 @@ def _neutralize_cloud_branch(graph):
     Scope chosen: GENERIC. Any ImpactConditionalBranch whose cond widget is False
     after param injection gets tt_value = ff_value. No hardcoded node ids; the
     loader's {use_cloud_llm} (and sibling cond-toggle) title tags drive injection,
-    and this function only acts on the resulting cond value.
+    and this function acts on the resulting cond value. For Outpaint, a false
+    literal comparison on its AND gate also establishes the resize-only path.
+    Submit only its output-connected nodes so ComfyUI does not try to validate
+    custom node classes from the disconnected generative branch.
     """
+    resize_only = False
     for node in graph.values():
         if node.get("class_type") != "ImpactConditionalBranch":
             continue
         inputs = node.get("inputs", {})
-        if inputs.get("cond") is False:
+        condition = inputs.get("cond")
+        false_outpaint_gate = stage_name == "outpaint" and _outpaint_comparison_is_false(graph, condition)
+        if condition is False or false_outpaint_gate:
+            inputs["cond"] = False
             inputs["tt_value"] = inputs.get("ff_value")
+            resize_only |= false_outpaint_gate
+    if resize_only and output_node in graph:
+        return connected_to_output_nodes(graph, [output_node])
     return graph
 
 
@@ -380,18 +399,10 @@ def _run_stage(graph, info, progress, stage_relay, log_state):
     text_outputs = info.get("text_outputs") or {}
     is_text_stage = bool(text_outputs)
 
-    queued = queue_workflow(graph)
-    # ComfyUI validates the graph at queue time. When a node input is invalid
-    # it drops that output branch ("Output will be ignored") but still queues
-    # the rest, so the stage would run to completion with no usable output and
-    # surface only as a generic "no output file found". Fail fast with the
-    # exact node errors instead so users and logs see the real cause.
-    node_errors = queued.get("node_errors") or {}
-    if node_errors:
-        raise PipelineError(
-            f"ComfyUI rejected the workflow: {_format_node_errors(node_errors)}")
-    if "prompt_id" not in queued:
-        raise PipelineError(f"ComfyUI refused the workflow: {json.dumps(queued)[:500]}")
+    try:
+        queued = queue_workflow(graph)
+    except ComfyPromptRejected as exc:
+        raise PipelineError(str(exc)) from None
     prompt_id = queued["prompt_id"]
     logger.info(f"Queued stage workflow with ID {prompt_id}")
     if progress:
@@ -614,10 +625,14 @@ def run_pipeline(generation_id, user_id, params, relay, progress, run_type="full
                 stage["path"], name, generation_id, params, file_paths,
                 prev_output=prev_output, text_output_dir=text_dir,
                 final=stage["final"], frame_cap=stage_frame_cap)
-            _neutralize_cloud_branch(graph)
+            graph = _neutralize_cloud_branch(graph, name, info["output_node"])
 
             stage_relay = StageRelay(relay, name, index + 1, total)
             stage_relay.send_progress("stage_start", {"status": "started"})
+            try:
+                prepare_models(graph, stage_relay, COMFY_HOST)
+            except ModelPreparationError as exc:
+                raise PipelineError(str(exc), name) from exc
             prompt_id, history = _run_stage(graph, info, progress, stage_relay, log_state)
 
             stage_record = {"prompt_id": prompt_id, "params": {}}

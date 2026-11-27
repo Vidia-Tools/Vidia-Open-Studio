@@ -1,18 +1,18 @@
 {
   "103": {
     "inputs": {
-      "desiredXSIZE": [
+      "width": [
         "105",
         3
       ],
-      "desiredYSIZE": [
+      "height": [
         "105",
         4
       ]
     },
-    "class_type": "RecommendedResCalc",
+    "class_type": "VidiaSDXLResolution",
     "_meta": {
-      "title": "Recommended Resolution Calculator"
+      "title": "SDXL Resolution"
     }
   },
   "104": {
@@ -80,7 +80,7 @@
     },
     "class_type": "LoraLoader",
     "_meta": {
-      "title": "Load SDXL Speed LoRA {speed_lora}"
+      "title": "Load SDXL Speed LoRA {speed_lora} {speed_lora_strength}"
     }
   },
   "147": {
@@ -99,7 +99,7 @@
     },
     "class_type": "LoraLoader",
     "_meta": {
-      "title": "Load SDXL Style LoRA {style_lora}"
+      "title": "Load SDXL Style LoRA {style_lora} {lora_strength}"
     }
   },
   "148": {
@@ -120,18 +120,14 @@
   },
   "151": {
     "inputs": {
-      "Temperature": 1,
-      "Attention": "both",
-      "Dynamic_Scale_Temperature": true,
-      "Dynamic_Scale_Output": false,
       "model": [
         "161",
         0
       ]
     },
-    "class_type": "Unet Temperature",
+    "class_type": "VidiaSDXLAttentionTemperature",
     "_meta": {
-      "title": "Unet Temperature"
+      "title": "SDXL Attention Temperature"
     }
   },
   "160": {

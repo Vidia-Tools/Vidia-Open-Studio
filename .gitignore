@@ -1,5 +1,6 @@
 .env
 .env.local
+/backend/wrangler.toml
 node_modules/
 dist/
 .wrangler/
