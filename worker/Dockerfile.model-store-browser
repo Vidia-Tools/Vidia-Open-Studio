@@ -1,0 +1,5 @@
+ARG MODEL_STORE_WORKER=docker.io/federicobuilds/vidia-open-studio@sha256:b0cc122daf2084dfd956fcc61198f242ea76f7030f520e81a4e18db57b141d42
+FROM ${MODEL_STORE_WORKER}
+COPY --from=browser_nodes . /
+COPY worker/src/comfy_support.py /src/comfy_support.py
+COPY worker/src/pipeline/runner.py /src/pipeline/runner.py

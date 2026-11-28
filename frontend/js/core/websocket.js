@@ -90,6 +90,22 @@ class WebSocketManager {
         if (current >= 0 && next > current) state.setCurrentHelperText(phases[next]);
     }
 
+    rememberJob(id) {
+        try { sessionStorage.setItem('vidia-active-generation', JSON.stringify({ id, at: Date.now() })); } catch (_) {}
+    }
+
+    activeJob() {
+        try {
+            const job = JSON.parse(sessionStorage.getItem('vidia-active-generation') || 'null');
+            if (typeof job?.id === 'string' && Date.now() - job.at < 60 * 60 * 1000) return job.id;
+        } catch (_) {}
+        return null;
+    }
+
+    forgetJob() {
+        try { sessionStorage.removeItem('vidia-active-generation'); } catch (_) {}
+    }
+
     connect(clientId) {
         // If we have an existing socket and this is a different clientId, close it first
         if (this.clientId !== clientId && this.socket) {
@@ -281,6 +297,8 @@ class WebSocketManager {
                 break;
 
             case 'error':
+                this.forgetJob();
+                hideModelPreparation();
                 this.handleWorkflowError(data.data);
                 break;
                 
@@ -303,6 +321,8 @@ class WebSocketManager {
                 }
                 break;
             case 'videoReady':
+                this.forgetJob();
+                hideModelPreparation();
                 this.handleVideoReady(data.data);
                 break;
                 
@@ -319,6 +339,7 @@ class WebSocketManager {
 
         // Restore state based on the snapshot
         if (reconnectData.status === 'completed') {
+            this.forgetJob();
             logDebug('Reconnected to a completed job.');
             // For RUNPOD_MODE, only set runDetails and let generation.js handle display
             if (reconnectData.videoUrl) {
@@ -332,6 +353,7 @@ class WebSocketManager {
                 state.setIsGenerating(false);
             }
         } else if (reconnectData.status === 'failed') {
+            this.forgetJob();
             logDebug('Reconnected to a failed job.');
             state.setWorkflowCompleted(true); // Mark workflow as "done" on error
             state.setIsGenerating(false); // Clear generating state

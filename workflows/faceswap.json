@@ -78,18 +78,18 @@
   },
   "18": {
     "inputs": {
-      "desiredXSIZE": [
+      "width": [
         "12",
         3
       ],
-      "desiredYSIZE": [
+      "height": [
         "12",
         4
       ]
     },
-    "class_type": "RecommendedResCalc",
+    "class_type": "VidiaSDXLResolution",
     "_meta": {
-      "title": "Recommended Resolution Calculator"
+      "title": "SDXL Resolution"
     }
   },
   "27": {

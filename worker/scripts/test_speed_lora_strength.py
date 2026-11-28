@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""Non-GPU unit test for speed_lora_strength dual-write in loader.load_stage.
-
-Proves (ST-2.2): loading generate_animatediff.json with speed_lora_strength=0
-sets BOTH strength_model AND strength_clip on the tagged LoraLoader node to 0
-(Prod parity: Quality preset neutralizes the speed LoRA via strength 0).
+"""Check Evolve and Trace speed preset bindings with the real workflow loader.
 
 Run: python3 worker/scripts/test_speed_lora_strength.py
 No GPU, no ComfyUI, no network required.
 """
 
+import json
 import os
 import sys
 
@@ -19,18 +16,16 @@ from pipeline import loader  # noqa: E402
 
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPTS_DIR, "..", ".."))
 WORKFLOWS = os.path.join(REPO_ROOT, "workflows")
+CONTROLS = os.path.join(REPO_ROOT, "frontend", "public", "controls", "generate.json")
+SPEED_WORKFLOWS = ("generate_animatediff", "generate_reversenoise")
 
 PARAMS = {
-    "method": "evolve",
     "prompt": "a cinematic scene",
     "negative_prompt": "ugly, blurry",
     "seed": 12345,
-    "steps": 30,
     "cfg": 6.0,
     "denoise": 0.7,
     "frame_divider": 2,
-    "speed_lora": "Hyper-SDXL-12steps-CFG-lora.safetensors",
-    "speed_lora_strength": 0,
     "style_lora": "style.safetensors",
     "ipadapter_style_weight": 1.2,
 }
@@ -41,28 +36,45 @@ FILES = {
 }
 
 
-def test_speed_lora_strength_zeroes_both_model_and_clip():
-    path = os.path.join(WORKFLOWS, "generate_animatediff.json")
-    graph, info = loader.load_stage(
-        path, "generate_animatediff", "genID", dict(PARAMS), FILES,
+def _speed_presets():
+    with open(CONTROLS) as source:
+        controls = json.load(source)["controls"]
+    control, = (control for control in controls if control.get("param") == "speed")
+    return control["optionParams"]
+
+
+def _speed_lora_inputs(workflow, overrides):
+    path = os.path.join(WORKFLOWS, workflow + ".json")
+    graph, _ = loader.load_stage(
+        path, workflow, "genID", {**PARAMS, **overrides}, FILES,
         prev_output="/tmp/dummy/prev.mp4", text_output_dir="/tmp/dummy/text",
         final=False)
 
-    lora_node = None
-    for node_id, node in graph.items():
-        title = node.get("_meta", {}).get("title", "")
-        if "speed_lora_strength" in title and node.get("class_type") == "LoraLoader":
-            lora_node = node
-            break
+    lora_node, = (node for node in graph.values()
+                  if node["class_type"] == "LoraLoader"
+                  and "{speed_lora}" in node.get("_meta", {}).get("title", ""))
+    return lora_node["inputs"]
 
-    assert lora_node is not None, "No LoraLoader node tagged {speed_lora_strength} found"
-    inputs = lora_node["inputs"]
-    assert inputs["strength_model"] == 0, \
-        f"strength_model should be 0, got {inputs['strength_model']}"
-    assert inputs["strength_clip"] == 0, \
-        f"strength_clip should be 0, got {inputs['strength_clip']}"
+
+def test_frontend_speed_presets_bind_the_lora_and_both_strengths():
+    presets = _speed_presets()
+    for workflow in SPEED_WORKFLOWS:
+        for preset, options in presets.items():
+            inputs = _speed_lora_inputs(workflow, options)
+            assert inputs["lora_name"] == options["speed_lora"], (workflow, preset)
+            assert inputs["strength_model"] == options["speed_lora_strength"], (workflow, preset)
+            assert inputs["strength_clip"] == options["speed_lora_strength"], (workflow, preset)
+
+
+def test_numeric_zero_overrides_a_speed_preset_on_both_strengths():
+    options = _speed_presets()["Speed"]
+    for workflow in SPEED_WORKFLOWS:
+        inputs = _speed_lora_inputs(workflow, {**options, "speed_lora_strength": 0})
+        assert inputs["lora_name"] == options["speed_lora"], workflow
+        assert inputs["strength_model"] == inputs["strength_clip"] == 0, workflow
 
 
 if __name__ == "__main__":
-    test_speed_lora_strength_zeroes_both_model_and_clip()
-    print("OK: speed_lora_strength=0 sets both strength_model and strength_clip to 0")
+    test_frontend_speed_presets_bind_the_lora_and_both_strengths()
+    test_numeric_zero_overrides_a_speed_preset_on_both_strengths()
+    print("OK: Evolve and Trace speed presets bind LoRA names and both strengths, including numeric zero")

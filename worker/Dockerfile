@@ -67,6 +67,8 @@ WORKDIR /
 COPY worker/src/ /src/
 COPY worker/patches/ /patches/
 COPY workflows/ /workflows/
+COPY worker/vendor/vidia-workflow-nodes/ /opt/vidia-workflows/custom_nodes/vidia-workflow-nodes/
+COPY worker/vidia_workflow_node_paths.yaml /opt/vidia-workflows/extra_model_paths.yaml
 COPY worker/updater.sh /updater.sh
 COPY worker/bootstrap.sh /bootstrap.sh
 ENV WORKFLOWS_BASE=/

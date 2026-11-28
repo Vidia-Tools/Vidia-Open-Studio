@@ -50,12 +50,13 @@ Other optional VITE_* switches are documented in the frontend section of
 
 ## 2. Backend (Cloudflare Worker)
 
-The Worker deploys git-connected from `backend/` (Workers Builds runs
-`npx wrangler deploy`). Alternatively `cd backend && wrangler deploy`.
+The Worker can be deployed from `backend/` with `npx wrangler deploy`.
+For Workers Builds, provide your deployment's configured `wrangler.toml`
+in the build checkout before running that command.
 
 ### wrangler.toml vars to edit
 
-Edit `backend/wrangler.toml` (see `backend/wrangler.toml.example`):
+Copy `backend/wrangler.toml.example` to `backend/wrangler.toml` and edit it:
 - `name`, `account_id`
 - `ALLOWED_ORIGINS` (comma-separated; include your Pages origins)
 - `ADMIN_EMAIL`, `APP_BASE_URL`, `EMAIL_FROM`
@@ -174,3 +175,29 @@ mode later. The local app server (`worker/src/app_server.py`) binds
 - Smoke-test payloads live in `worker/test-payloads/` (`minimal.json` first,
   then `full-feature.json` with real file URLs).
 - Known limitations and deferred items: see `KNOWN_ISSUES.md`.
+
+## Package the browser prompt and audio nodes
+
+The model-store worker needs Searge LLM for the default Auto Improve setting and
+MMAudio for Replace Audio in modes that use the separate audio stage. The base
+canary includes their Python dependencies. The overlay adds the pinned Lark
+dependency used by Easy Use for prompt concatenation and text output. Keep the
+model weights in the configured model store.
+
+Use the pinned [Searge LLM source][searge-source], [MMAudio source][mmaudio-source],
+and [Lark wheel][lark-wheel]. The packaging command checks each archive SHA-256
+and preserves the MIT and bundled dependency notices alongside their code.
+
+```sh
+python3 scripts/package-model-store-browser-nodes.py browser-nodes \
+  /path/to/searge.tar.gz /path/to/mmaudio.tar.gz /path/to/lark-1.2.2-py3-none-any.whl
+
+docker buildx build --platform linux/amd64 \
+  --build-context browser_nodes=./browser-nodes \
+  --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+  -f worker/Dockerfile.model-store-browser .
+```
+
+[searge-source]: https://codeload.github.com/SeargeDP/ComfyUI_Searge_LLM/tar.gz/241d4c8d8243515cf19cab2d2ee051745fc5f592
+[mmaudio-source]: https://codeload.github.com/kijai/ComfyUI-MMAudio/tar.gz/8eaeb72edc3aaf2059b57f2d96a1f6f689f19ae2
+[lark-wheel]: https://files.pythonhosted.org/packages/2d/00/d90b10b962b4277f5e64a78b6609968859ff86889f5b898c1a778c06ec00/lark-1.2.2-py3-none-any.whl

@@ -410,16 +410,17 @@
   },
   "41": {
     "inputs": {
-      "input1": [
+      "cmp": "a > b",
+      "a": [
         "49",
         3
       ],
-      "input2": [
+      "b": [
         "49",
         4
       ]
     },
-    "class_type": "LogicGateCompare",
+    "class_type": "ImpactCompare",
     "_meta": {
       "title": "ABiggerThanB"
     }

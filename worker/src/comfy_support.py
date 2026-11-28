@@ -8,9 +8,11 @@ is required) and the exports domain comes from EXPORTS_DOMAIN everywhere.
 
 import json
 import os
+import re
 import select
 import threading
 import time
+import urllib.error
 import urllib.request
 
 import requests
@@ -454,22 +456,87 @@ def check_server(url, retries=500, delay=50):
     return False
 
 
+class ComfyPromptRejected(Exception):
+    """ComfyUI declined the submitted graph or one of its output branches."""
+
+
+_COMFY_VALIDATION_TYPES = frozenset({
+    "bad_linked_input", "custom_validation_failed", "dependency_cycle",
+    "exception_during_inner_validation", "exception_during_validation",
+    "invalid_input_type", "invalid_prompt_id", "missing_node_type", "no_prompt",
+    "prompt_no_outputs", "prompt_outputs_failed_validation", "required_input_missing",
+    "return_type_mismatch", "value_bigger_than_max", "value_not_in_list",
+    "value_smaller_than_min",
+})
+
+
+def _validation_type(reason):
+    value = reason.get("type") if isinstance(reason, dict) else None
+    return value if isinstance(value, str) and value in _COMFY_VALIDATION_TYPES else "validation_error"
+
+
+def _prompt_rejection(workflow, payload, *, status=None):
+    """Use only structural graph identifiers and known ComfyUI reason codes."""
+    payload = payload if isinstance(payload, dict) else {}
+    error = payload.get("error")
+    error = error if isinstance(error, dict) else {}
+    nodes = payload.get("node_errors")
+    nodes = nodes.copy() if isinstance(nodes, dict) else {}
+    extra = error.get("extra_info")
+    if isinstance(extra, dict) and isinstance(extra.get("node_id"), (str, int)):
+        nodes.setdefault(str(extra["node_id"]), {"errors": [error]})
+
+    summary = []
+    for node_id, result in nodes.items():
+        node = workflow.get(node_id)
+        if not isinstance(node, dict) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,40}", node_id):
+            continue
+        class_type = node.get("class_type")
+        if not isinstance(class_type, str) or not re.fullmatch(r"[A-Za-z0-9_ .+()-]{1,100}", class_type):
+            class_type = "unknown class"
+        inputs = node.get("inputs")
+        inputs = inputs if isinstance(inputs, dict) else {}
+        errors = result.get("errors") if isinstance(result, dict) else None
+        reasons = []
+        for reason in errors[:3] if isinstance(errors, list) else ():
+            details = reason.get("extra_info") if isinstance(reason, dict) else None
+            name = details.get("input_name") if isinstance(details, dict) else None
+            code = _validation_type(reason)
+            if isinstance(name, str) and name in inputs and re.fullmatch(r"[A-Za-z0-9_.-]{1,60}", name):
+                code += f" ({name})"
+            reasons.append(code)
+        summary.append(f"{class_type} (node {node_id}): {', '.join(reasons) or 'validation_error'}")
+        if len(summary) == 8:
+            break
+
+    status_label = f" (HTTP {status})" if status else ""
+    message = f"ComfyUI rejected the workflow{status_label}: {_validation_type(error)}"
+    return ComfyPromptRejected(message + (f": {'; '.join(summary)}" if summary else ""))
+
+
 def queue_workflow(workflow):
-    """Queue a workflow to be processed by ComfyUI."""
+    """Queue one graph and preserve safe diagnostics for rejected prompts."""
     logger.info("Sending Workflow to ComfyUI")
-    url = f"http://{COMFY_HOST}/prompt"
-    logger.info(f"URL: {url}")
     if LOG_WORKFLOW:
-        print("\nWorkflow being sent:")
-        print(json.dumps(workflow, indent=2))
+        logger.info(f"Workflow node count: {len(workflow)}")
     data = json.dumps({"prompt": workflow}).encode("utf-8")
+    request = urllib.request.Request(f"http://{COMFY_HOST}/prompt", data=data)
     try:
-        req = urllib.request.Request(url, data=data)
-        response = urllib.request.urlopen(req)
-        return json.loads(response.read())
-    except Exception as e:
-        print(f"\nError sending workflow: {e}")
-        raise
+        with urllib.request.urlopen(request) as response:
+            queued = json.loads(response.read())
+    except urllib.error.HTTPError as exc:
+        if exc.code != 400:
+            raise
+        try:
+            with exc:
+                rejection = json.loads(exc.read(65536))
+        except (ValueError, OSError):
+            rejection = None
+        raise _prompt_rejection(workflow, rejection, status=exc.code) from None
+
+    if not isinstance(queued, dict) or queued.get("node_errors") or "prompt_id" not in queued:
+        raise _prompt_rejection(workflow, queued)
+    return queued
 
 
 def get_history(prompt_id):
