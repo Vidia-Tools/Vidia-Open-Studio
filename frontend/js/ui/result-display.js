@@ -52,7 +52,6 @@ export function displayResult(videoUrl, resolvedSeed = null) {
         videoElement.preload = 'metadata';
         videoElement.setAttribute('playsinline', '');
         videoElement.setAttribute('webkit-playsinline', '');
-        videoElement.setAttribute('crossorigin', 'anonymous');
         videoElement.style.display = 'none'; // reveal after first playable event
         videoElement.style.width = '100%';
         // Prefer <source> with explicit type to help some browsers
