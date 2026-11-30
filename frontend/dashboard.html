@@ -7,24 +7,27 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VIDIA: Reimagine Reality</title>
+    <title>Vidia Open Studio</title>
     <link rel="icon" type="image/x-icon" href="/assets/icon2.ico">
     <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="/mobile.css" media="(max-width: 768px)">
-    
+    <link rel="stylesheet" href="/workspace.css">
+    <link rel="stylesheet" href="/studio-motion.css">
+    <script type="module" src="/js/ui/workspace-stage.js"></script>
+
     <!-- External libraries -->
     <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js" type="text/javascript"></script>
 </head>
-<body>
+<body class="vidia-workspace">
     <div id="notificationsContainer" class="notifications-container"></div>
     <div id="header-placeholder"></div>
     <div class="mode-indicator">
         <div class="mode-back">
-            <a href="/" class="back-arrow">
+            <a href="/" class="back-arrow" aria-label="Choose a workflow">
                 <svg viewBox="0 0 24 24" fill="none">
                     <path d="M19 12H5M12 19l-7-7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                Back
+                Workflows
             </a>
         </div>
         <div class="mode-info">
@@ -33,53 +36,95 @@
         </div>
     </div>
 
-    <div class="container">
+    <main class="container" aria-label="Vidia workspace">
         <div id="signupModal" class="modal" style="display: none;">
         </div>
         <div id="genericModal" class="modal" style="display: none;">
         </div>
         <div class="prompt-generate-container">
+            <section class="workspace-stage" aria-label="Viewfinder" data-layout="both">
+                <div class="workspace-stage-bar">
+                    <strong id="stage-workflow">Viewfinder</strong>
+                    <div class="workspace-views" aria-label="Viewer layout">
+                        <button type="button" data-layout="source" aria-pressed="false">Source</button>
+                        <button type="button" data-layout="both" aria-pressed="true">Compare</button>
+                        <button type="button" data-layout="result" aria-pressed="false">Result</button>
+                    </div>
+                    <button id="play-both" type="button" aria-pressed="false" hidden>Play together</button>
+                </div>
             <div class="main-section">
-                <div id="uploadArea" class="upload-area" data-helper="UPLOAD.DEFAULT">
-                    <svg class="upload-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M50 15L30 35h14v26h12V35h14L50 15zm-20 70h40v-10H30v10z"/>
-                    </svg>
-                    <svg class="checkmark-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style="display: none;">
-                        <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/>
-                    </svg>
-                    <div class="spinner" style="display: none;">
+                <section class="workspace-monitor" aria-labelledby="sourceHeading">
+                    <div class="monitor-header">
+                        <div class="monitor-label">
+                            <h1 id="sourceHeading">Source</h1>
+                            <span id="source-filename" title="" hidden></span>
+                        </div>
+                        <button type="button" id="replaceSource" class="monitor-action">Replace clip</button>
+                    </div>
+                    <div id="uploadArea" class="upload-area" data-helper="UPLOAD.DEFAULT">
+                        <div class="source-entry">
+                        <button type="button" id="sourcePicker" class="source-picker" disabled>
+                          <svg class="upload-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                              <path d="M50 15L30 35h14v26h12V35h14L50 15zm-20 70h40v-10H30v10z"/>
+                          </svg>
+                          <svg class="checkmark-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style="display: none;">
+                              <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/>
+                          </svg>
+                          <span>Choose a video</span>
+                          <small>MP4 or MOV</small>
+                      </button>
+                      <button type="button" class="source-sample" id="workspaceSample" disabled>Use example clip</button>
+                      <span id="sample-status" class="source-sample-status" role="status"></span>
+                      </div>
+                    <div class="spinner" style="display: none;" role="status" aria-label="Preparing video">
                         <div class="bounce1"></div>
                         <div class="bounce2"></div>
                         <div class="bounce3"></div>
                     </div>
-                    <input type="file" id="fileUpload" style="display: none;" accept="video/mp4,video/quicktime,.mov">
-                </div>
+                    <input type="file" id="fileUpload" hidden accept="video/mp4,video/quicktime,.mov">
+                    </div>
+                </section>
 
-                <div id="resultArea" class="result-area">
-                    <div class="animation-container">
-                        <svg class="animation-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-                            <path class="wave" d="M0 50 Q25 40, 50 50 T100 50"></path>
-                            <path class="wave" d="M0 50 Q25 60, 50 50 T100 50"></path>
-                            <path class="wave" d="M0 50 Q25 45, 50 55 T100 50"></path>
-                        </svg>
+                <section class="workspace-monitor" aria-labelledby="resultHeading">
+                    <div class="monitor-header">
+                        <h2 id="resultHeading">Result</h2>
+                        <span id="result-ready" class="result-ready" hidden>Ready to review</span>
                     </div>
-                    <div class="result-notification">
-                        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="12" y1="8" x2="12" y2="12"></line>
-                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                        </svg>
-                        <span>Previews: ~5 min. Full: ~8 sec/video frame.</span>
+                    <div id="resultArea" class="result-area">
+                        <p class="workspace-result-empty">Your generated video appears here.</p>
+                        <div class="animation-container">
+                            <svg class="animation-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                                <path class="wave" d="M0 50 Q25 40, 50 50 T100 50"></path>
+                                <path class="wave" d="M0 50 Q25 60, 50 50 T100 50"></path>
+                                <path class="wave" d="M0 50 Q25 45, 50 55 T100 50"></path>
+                            </svg>
+                        </div>
+                        <div class="result-notification">
+                            <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <line x1="12" y1="8" x2="12" y2="12"></line>
+                                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                            </svg>
+                            <span role="status">Previews: ~5 min. Full: ~8 sec/video frame.</span>
+                        </div>
+                        <div class="loading-bar">
+                            <!-- Progress segments will be dynamically added here by JavaScript -->
+                        </div>
+                        <div class="result-content"></div>
                     </div>
-                    <div class="loading-bar">
-                        <!-- Progress segments will be dynamically added here by JavaScript -->
-                    </div>
-                    <div class="result-content"></div>
-                </div>
+                    <div id="result-tools" class="result-tools"></div>
+                </section>
             </div>
+            </section>
+            <aside class="workspace-inspector" aria-label="Direction and generation">
             <div class="prompt-area">
+                <h2 class="inspector-heading">Direction</h2>
+                <p id="workflow-intent" class="workflow-intent"></p>
                 <div class="prompt-template">
+                    <label class="workspace-field">Subject
                     <input type="text" id="mediumSubject" placeholder="Ex: A fuzzy teddy bear playing soccer" data-helper="PROMPT.MAIN">
+                    </label>
+                    <label class="workspace-field">Style
                     <select id="style" data-helper="STYLE.SELECT">
                         <option value="" selected disabled>Select Style</option>
                         <option value="dreamshaperXL.safetensors">General</option>
@@ -87,25 +132,22 @@
                         <option value="xlMerges_xl012rb2.safetensors">Animation</option>
                         <option value="crystalClear3D_v10.safetensors">3D Render</option>
                     </select>
+                    </label>
                     <div class="background-input-group">
+                        <label class="workspace-field">Background <small>Optional</small>
                         <input type="text" id="background" placeholder="Ex: The Amazon jungle" data-helper="PROMPT.BACKGROUND">
-                        <div class="vertical-separator"></div>
+                        </label>
                         <div class="toggle-container" data-helper="PROMPT.AUTO_IMPROVE">
-                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
-                                <path opacity="0.1" d="M21 12.1818L16.9354 13.6599C16.3462 13.8741 15.8916 14.3521 15.7073 14.9513L14.1538 20C14.1072 20.1515 13.8928 20.1515 13.8461 20L12.2927 14.9513C12.1083 14.3521 11.6537 13.8741 11.0646 13.6599L6.99999 12.1818C6.83019 12.1201 6.83019 11.8799 6.99999 11.8182L11.0646 10.3401C11.6537 10.1259 12.1083 9.64786 12.2927 9.04872L13.8461 4C13.8928 3.8485 14.1072 3.8485 14.1538 4L15.7073 9.04872C15.8916 9.64786 16.3462 10.1259 16.9354 10.3401L21 11.8182C21.1698 11.8799 21.1698 12.1201 21 12.1818Z" fill="currentColor"/>
-                                <path d="M21 12.1818L16.9354 13.6599C16.3462 13.8741 15.8916 14.3521 15.7073 14.9513L14.1538 20C14.1072 20.1515 13.8928 20.1515 13.8461 20L12.2927 14.9513C12.1083 14.3521 11.6537 13.8741 11.0646 13.6599L6.99999 12.1818C6.83019 12.1201 6.83019 11.8799 6.99999 11.8182L11.0646 10.3401C11.6537 10.1259 12.1083 9.64786 12.2927 9.04872L13.8461 4C13.8928 3.8485 14.1072 3.8485 14.1538 4L15.7073 9.04872C15.8916 9.64786 16.3462 10.1259 16.9354 10.3401L21 11.8182C21.1698 11.8799 21.1698 12.1201 21 12.1818Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                <path d="M3.75 5.25C4.22214 5.40738 4.59262 5.77786 4.75 6.25C4.83008 6.49025 5.16992 6.49025 5.25 6.25C5.40738 5.77786 5.77786 5.40738 6.25 5.25C6.49025 5.16992 6.49025 4.83008 6.25 4.75C5.77786 4.59262 5.40738 4.22214 5.25 3.75C5.16992 3.50975 4.83008 3.50975 4.75 3.75C4.59262 4.22214 4.22214 4.59262 3.75 4.75C3.50975 4.83008 3.50975 5.16992 3.75 5.25Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                <path d="M7.25 19.25C6.77786 19.4074 6.40738 19.7779 6.25 20.25C6.16992 20.4903 5.83008 20.4903 5.75 20.25C5.59262 19.7779 5.22214 19.4074 4.75 19.25C4.50975 19.1699 4.50975 18.8301 4.75 18.75C5.22214 18.5926 5.59262 18.2221 5.75 17.75C5.83008 17.5097 6.16992 17.5097 6.25 17.75C6.40738 18.2221 6.77786 18.5926 7.25 18.75C7.49025 18.8301 7.49025 19.1699 7.25 19.25Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                            </svg>
+                            <span class="workspace-toggle-label">Enhance prompt</span>
                             <label class="switch">
-                                <input type="checkbox" id="autoImproveToggle" checked>
+                                <input type="checkbox" id="autoImproveToggle" checked aria-label="Enhance prompt">
                                 <span class="slider"></span>
                             </label>
                         </div>
                         <div class="toggle-container" data-helper="SOUND_GEN_TOGGLE">
-                            <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                            <span class="workspace-toggle-label">Generate sound</span>
                             <label class="switch">
-                                <input type="checkbox" id="replaceAudioToggle" checked>
+                                <input type="checkbox" id="replaceAudioToggle" checked aria-label="Generate sound">
                                 <span class="slider"></span>
                             </label>
                         </div>
@@ -116,6 +158,13 @@
                     <span id="helperText" class="helper-text"></span>
                 </div>
             </div>
+            <details id="advanced" class="advanced-section">
+                <summary id="advancedButton">
+                    <span>Workflow settings</span>
+                    <small id="workflow-settings-context">Fine-tune this workflow</small>
+                </summary>
+                <div id="osControls" class="os-controls-mount" tabindex="0" role="region" aria-label="Workflow controls"></div>
+            </details>
             <div class="generate-button-area">
                 <div class="credit-info">
                     <span id="creditBalance">Credits: 1000</span>
@@ -123,9 +172,6 @@
                     <button id="topUpButton" class="top-up-button">Top-up Credits</button>
                 </div>
                 <div class="button-container">
-                    <a href="#advanced" id="advancedButton" class="advanced-button">
-                        <span id="moreOptionsText">More Options</span>
-                    </a>
                     <div class="split-button">
                         <div class="preview-button-wrapper">
                             <button id="previewButton" class="generate-button preview-button">Preview</button>
@@ -136,11 +182,10 @@
                     </div>
                 </div>
             </div>
+
+            </aside>
         </div>
-    </div>
-    <div id="advanced" class="advanced-section">
-        <div id="osControls" class="os-controls-mount"></div>
-    </div>
+    </main>
 
     <div id="debug" class="debug-section">
         <h3>Debug</h3>
@@ -162,7 +207,7 @@
     </div>
 
         <div class="go-back-button-container">
-            <a href="#top" id="goBackButton" class="go-back-button">Go back</a>
+            <a href="#top" id="goBackButton" class="go-back-button">Back to top</a>
         </div>
 
     <div id="footer-placeholder"></div>

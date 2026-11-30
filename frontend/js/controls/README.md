@@ -74,18 +74,15 @@ range input; range inputs are styled by the
    `modules` array.
 4. Use `"type": "<type>"` in a manifest. Done.
 
-## Known limitation: section grouping
+## Inspector sections
 
-Manifests now carry an optional `group` field. A control with `"group":
-"advanced"` is rendered inside the collapsible **Advanced Controls** dropdown
-(prod's `.advanced-dropdown`, toggled via `.expanded`), created once after the
-main controls. All other controls render in the main panel in manifest order.
+An optional `section` names the disclosure containing a control. Controls keep manifest order within their section. Empty sections disappear when modes or dependent settings change. Unsectioned controls use their stage name, or **Sampling & seed** for the advanced group.
 
 ## Optional manifest fields
 
 - `modes` (array): control only shows for those generate methods.
 - `feature` (string): control only shows when that feature toggle is on.
-- `group` ("advanced"): route into the Advanced Controls dropdown.
+- `group` ("advanced"): use the sampling section by default.
 - `hint` (string): renders prod's `?` hint icon + `.setting-hint` line.
 - `badge` ("Experimental" | "Legacy" | "Advanced"): renders the prod badge.
 - `definingFeature` (true): adds prod's `.defining-feature` glow to the control,

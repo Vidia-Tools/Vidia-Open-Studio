@@ -24,8 +24,10 @@ function initMobileEnhancements() {
     // Add touch feedback to interactive elements
     enhanceTouchFeedback();
     
-    // Add hamburger menu for advanced settings
-    addAdvancedSettingsToggle();
+    // The workspace exposes the same More Options control at all widths.
+    if (!document.body.classList.contains('vidia-workspace')) {
+        addAdvancedSettingsToggle();
+    }
 }
 
 /**

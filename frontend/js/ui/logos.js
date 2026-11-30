@@ -4,10 +4,10 @@ const LOGOS = {
         svg: `<svg class="option-logo trace-logo" viewBox="0 0 200 200" width="80" height="80">
             <defs>
                 <style>
-                    .cls-1 { stroke: #a971fb; }
-                    .cls-2 { stroke: orange; }
-                    .cls-3 { stroke: #fa9570; }
-                    .cls-1, .cls-2, .cls-3 {
+                    .trace-logo .cls-1 { stroke: #a971fb; }
+                    .trace-logo .cls-2 { stroke: orange; }
+                    .trace-logo .cls-3 { stroke: #fa9570; }
+                    .trace-logo .cls-1, .trace-logo .cls-2, .trace-logo .cls-3 {
                         fill: none;
                         stroke-linecap: round;
                         stroke-linejoin: round;
@@ -37,19 +37,19 @@ const LOGOS = {
                 transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             }
 
-            .menu-option:hover .trace-logo .cls-1 {
+            :is(.menu-option, .option-control):is(:hover, :focus-visible) .trace-logo .cls-1 {
                 animation: traceTriangleScale 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
             }
-            .menu-option:hover .trace-logo .cls-3 {
+            :is(.menu-option, .option-control):is(:hover, :focus-visible) .trace-logo .cls-3 {
                 animation: traceTriangleScale 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.6s;
             }
-            .menu-option:hover .trace-logo .cls-2 {
+            :is(.menu-option, .option-control):is(:hover, :focus-visible) .trace-logo .cls-2 {
                 animation: traceTriangleScale 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite 1.2s;
             }
 
-            .menu-option:not(:hover) .trace-logo .cls-1,
-            .menu-option:not(:hover) .trace-logo .cls-2,
-            .menu-option:not(:hover) .trace-logo .cls-3 {
+            :is(.menu-option, .option-control):not(:hover, :focus-visible) .trace-logo .cls-1,
+            :is(.menu-option, .option-control):not(:hover, :focus-visible) .trace-logo .cls-2,
+            :is(.menu-option, .option-control):not(:hover, :focus-visible) .trace-logo .cls-3 {
                 animation: none;
                 transform: scale(1);
             }`
@@ -58,10 +58,10 @@ const LOGOS = {
         svg: `<svg class="option-logo evolve-logo" viewBox="0 0 200 200" width="80" height="80">
             <defs>
                 <style>
-                    .cls-1 { stroke: #a971fb; }
-                    .cls-2 { stroke: orange; }
-                    .cls-3 { stroke: #fa9570; }
-                    .cls-1, .cls-2, .cls-3 {
+                    .evolve-logo .cls-1 { stroke: #a971fb; }
+                    .evolve-logo .cls-2 { stroke: orange; }
+                    .evolve-logo .cls-3 { stroke: #fa9570; }
+                    .evolve-logo .cls-1, .evolve-logo .cls-2, .evolve-logo .cls-3 {
                         fill: none;
                         stroke-linecap: round;
                         stroke-linejoin: round;
@@ -91,11 +91,11 @@ const LOGOS = {
                 transition: transform 0.3s ease, opacity 0.3s ease;
             }
 
-            .menu-option:hover .evolve-logo .rotating-group {
+            :is(.menu-option, .option-control):is(:hover, :focus-visible) .evolve-logo .rotating-group {
                 animation: evolveRotate 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
             }
 
-            .menu-option:not(:hover) .evolve-logo .rotating-group {
+            :is(.menu-option, .option-control):not(:hover, :focus-visible) .evolve-logo .rotating-group {
                 animation: none;
                 transform: rotate(0deg);
                 opacity: 0.6;
@@ -105,10 +105,10 @@ const LOGOS = {
         svg: `<svg class="option-logo forge-logo" viewBox="0 0 200 200" width="80" height="80">
             <defs>
                 <style>
-                    .cls-1 { stroke: #a971fb; }
-                    .cls-2 { stroke: #fa9570; }
-                    .cls-3 { stroke: orange; }
-                    .cls-1, .cls-2, .cls-3 {
+                    .forge-logo .cls-1 { stroke: #a971fb; }
+                    .forge-logo .cls-2 { stroke: #fa9570; }
+                    .forge-logo .cls-3 { stroke: orange; }
+                    .forge-logo .cls-1, .forge-logo .cls-2, .forge-logo .cls-3 {
                         fill: none;
                         stroke-linecap: round;
                         stroke-linejoin: round;
@@ -149,19 +149,19 @@ const LOGOS = {
                 transition: all 0.5s cubic-bezier(0.7, 0, 0.3, 1);
             }
 
-            .menu-option:hover .forge-logo .cls-2 {
+            :is(.menu-option, .option-control):is(:hover, :focus-visible) .forge-logo .cls-2 {
                 animation: forgePress 2.5s cubic-bezier(0.7, 0, 0.3, 1) infinite;
                 filter: drop-shadow(0 0 2px var(--secondary-color));
             }
 
-            .menu-option:hover .forge-logo .cls-1,
-            .menu-option:hover .forge-logo .cls-3 {
+            :is(.menu-option, .option-control):is(:hover, :focus-visible) .forge-logo .cls-1,
+            :is(.menu-option, .option-control):is(:hover, :focus-visible) .forge-logo .cls-3 {
                 animation: forgeStructure 2.5s cubic-bezier(0.7, 0, 0.3, 1) infinite;
             }
 
-            .menu-option:not(:hover) .forge-logo .cls-1,
-            .menu-option:not(:hover) .forge-logo .cls-2,
-            .menu-option:not(:hover) .forge-logo .cls-3 {
+            :is(.menu-option, .option-control):not(:hover, :focus-visible) .forge-logo .cls-1,
+            :is(.menu-option, .option-control):not(:hover, :focus-visible) .forge-logo .cls-2,
+            :is(.menu-option, .option-control):not(:hover, :focus-visible) .forge-logo .cls-3 {
                 animation: none;
                 transform: scale(1);
                 opacity: 1;

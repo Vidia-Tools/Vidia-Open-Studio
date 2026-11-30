@@ -25,10 +25,10 @@ const CONTROLS_BASE = import.meta.env?.VITE_CONTROLS_BASE || '/controls';
 const FORGE_MODE_HTML = `
   <div class="advanced-setting-label">
     Forge Mode
-    <span class="hint-icon">?</span>
+    <button type="button" class="hint-icon" aria-label="About Forge mode" aria-expanded="false">?</button>
   </div>
   <div class="advanced-setting-control">
-    <select id="forgeModeSelect" class="advanced-select">
+    <select id="forgeModeSelect" aria-label="Forge mode" class="advanced-select">
       <option value="envision">Envision</option>
       <option value="forge">Reconstruct</option>
       <option value="inspire">Inspire</option>
@@ -43,7 +43,6 @@ const STAGE_FILES = [
   'liveportrait', 'upscale', 'post', 'audio', 'output',
 ];
 
-let controlsByStage = {};
 let rendered = [];   // {el, control} for visibility passes
 
 async function loadJson(url) {
@@ -86,7 +85,7 @@ const BADGE_CLASS = { Experimental: 'experimental-badge', Legacy: 'legacy-badge'
 export function controlHtml(c) {
   const id = `ctl_${c.param}`;
   const mod = getControlModule(c.type);
-  const hintIcon = c.hint ? ' <span class="hint-icon">?</span>' : '';
+  const hintIcon = c.hint ? ` <button type="button" class="hint-icon" aria-expanded="false">?</button>` : '';
   const badge = c.badge ? ` <span class="badge ${BADGE_CLASS[c.badge] || ''}">${c.badge}</span>` : '';
   const hint = c.hint ? `<div class="setting-hint">${c.hint}</div>` : '';
   // The .defining-feature glow must sit on the .advanced-setting element so its
@@ -153,28 +152,26 @@ function renderForgeSubmodeToggle(containerId) {
   sync();
 }
 
-// Prod's collapsible "Advanced Controls" section (style.css drives .expanded).
-const ADVANCED_DROPDOWN_HTML = `
-  <div class="advanced-dropdown-header">
-    <div class="dropdown-line"></div>
-    <div class="dropdown-label">Advanced Controls</div>
-    <div class="dropdown-line"></div>
-    <div class="dropdown-arrow">\u25BC</div>
-  </div>
-  <div class="advanced-dropdown-content" id="advanced-dropdown-content"></div>
-`;
+// A manifest can add a named section without changing the inspector.
+let sections = new Map();
 
-/**
- * Create the Advanced Controls dropdown shell and wire its expand/collapse,
- * mirroring prod helpers.js initializeAdvancedDropdown (toggles .expanded).
- * @param {string} containerId - Controls mount to append the dropdown into.
- * @returns {void}
- */
-function renderAdvancedDropdown(containerId) {
-  const dropdown = createAndInject(ADVANCED_DROPDOWN_HTML, containerId, { className: 'advanced-dropdown' });
-  if (!dropdown) return;
-  const header = dropdown.querySelector('.advanced-dropdown-header');
-  if (header) header.addEventListener('click', () => dropdown.classList.toggle('expanded'));
+function sectionFor(title, mount) {
+  if (sections.has(title)) return sections.get(title);
+  const shell = document.createElement('details');
+  shell.className = 'workflow-section';
+  const summary = document.createElement('summary');
+  const label = document.createElement('span');
+  label.textContent = title;
+  const count = document.createElement('small');
+  count.setAttribute('aria-hidden', 'true');
+  summary.append(label, count);
+  const body = document.createElement('div');
+  body.id = `${mount.id}-section-${sections.size}`;
+  shell.append(summary, body);
+  mount.append(shell);
+  const section = { shell, body, count, visible: 0 };
+  sections.set(title, section);
+  return section;
 }
 
 // Apply modes[]/feature/showWhen visibility against current mode + store.
@@ -182,7 +179,8 @@ export function applyVisibility() {
   const mode = store.getMethod();
   const features = store.getFeatures();
   let subEnterIndex = 0;   // staggers the osSubPop entrance of sub-controls
-  for (const { el, control } of rendered) {
+  for (const section of sections.values()) section.visible = 0;
+  for (const { el, control, section } of rendered) {
     let visible = true;
     if (Array.isArray(control.modes) && !control.modes.includes(mode)) visible = false;
     if (control.feature && !features[control.feature]) visible = false;
@@ -194,6 +192,7 @@ export function applyVisibility() {
       const cur = isFeatureToggle(control) ? features[control.showWhen.param] : store.getParam(control.showWhen.param);
       if (cur !== control.showWhen.equals) visible = false;
     }
+    if (visible) section.visible++;
     const isSub = !!(control.showWhen || control.feature);
     const wasHidden = el.style.display === 'none' || el.classList.contains('control-exit');
     if (visible) {
@@ -265,13 +264,16 @@ export function applyVisibility() {
       }
     }
   }
+  for (const section of sections.values()) {
+    section.shell.hidden = section.visible === 0;
+    section.count.textContent = String(section.visible);
+  }
 }
 
 // Render all stage controls into the controls container. The top-level mode is
 // chosen by prod's page/?mode= model (getCurrentModeName) and shown via the
 // .mode-indicator; Forge exposes an in-panel Reconstruct/Inspire submode toggle.
 export async function renderControls({ controlsContainerId }) {
-  controlsByStage = {};
   rendered = [];
 
   const mode = getCurrentModeName();
@@ -280,25 +282,28 @@ export async function renderControls({ controlsContainerId }) {
   // map their mode key directly to the worker method.
   store.setMethod(mode === 'forge' ? 'envision' : mode);
 
-  // Controls per stage. Controls flagged group:"advanced" are routed into the
-  // collapsible Advanced Controls dropdown (created once, after main controls).
-  const flat = [];
-  for (const stage of STAGE_FILES) {
-    controlsByStage[stage] = await loadJson(`${CONTROLS_BASE}/${stage}.json`);
-    for (const control of (controlsByStage[stage].controls || [])) {
-      flat.push({ stage, control });
-    }
-  }
+  // Fetch independent manifests together. Promise.all preserves pipeline order.
+  const stages = await Promise.all(STAGE_FILES.map(async stage => {
+    const manifest = await loadJson(`${CONTROLS_BASE}/${stage}.json`);
+    return (manifest.controls || []).map(control => ({ stage, control }));
+  }));
 
-  const hasAdvanced = flat.some(({ control }) => control.group === 'advanced');
+  const mount = document.getElementById(controlsContainerId);
+  if (!mount) return;
+  sections = new Map();
 
-  const inject = ({ stage, control }, targetId) => {
+  const inject = ({ stage, control }) => {
+    const fallback = control.group === 'advanced' ? 'Sampling & seed' : stage.replaceAll('_', ' ');
+    const section = sectionFor(control.section || fallback, mount);
     seedDefault(control);
-    const el = createAndInject(controlHtml(control), targetId, { className: `os-stage-${stage}` });
+    const el = createAndInject(controlHtml(control), section.body.id, { className: `os-stage-${stage}` });
     if (!el) return;
+    const help = el.querySelector('.hint-icon');
+    if (help) help.setAttribute('aria-label', `About ${control.label}`);
     const input = el.querySelector(`#ctl_${control.param}`);
     if (input) {
       const mod = getControlModule(control.type);
+      if (!input.hasAttribute('aria-label')) input.setAttribute('aria-label', control.label);
       if (mod.mount) mod.mount(input);
       if (!mod.selfManaged) {
         input.addEventListener(mod.event, () => {
@@ -314,20 +319,10 @@ export async function renderControls({ controlsContainerId }) {
         });
       }
     }
-    rendered.push({ el, control });
+    rendered.push({ el, control, section });
   };
 
-  // Main controls first (in manifest order).
-  for (const item of flat) {
-    if (item.control.group !== 'advanced') inject(item, controlsContainerId);
-  }
-  // Then the Advanced Controls dropdown + its members.
-  if (hasAdvanced) {
-    renderAdvancedDropdown(controlsContainerId);
-    for (const item of flat) {
-      if (item.control.group === 'advanced') inject(item, 'advanced-dropdown-content');
-    }
-  }
+  for (const item of stages.flat()) inject(item);
 
   // Forge exposes its Reconstruct/Inspire submode toggle as the mode's
   // defining feature (prod forge-mode.js). Prepended so it sits on top.

@@ -4,6 +4,7 @@
     {
       "type": "slider",
       "param": "denoise",
+      "section": "Shot direction",
       "range": [
         0,
         1,
@@ -20,6 +21,7 @@
     {
       "type": "slider",
       "param": "denoise",
+      "section": "Shot direction",
       "range": [
         0,
         1,
@@ -36,6 +38,7 @@
     {
       "type": "slider",
       "param": "forge_quality",
+      "section": "Shot direction",
       "range": [
         1,
         100,
@@ -53,6 +56,7 @@
     {
       "type": "subject-checklist",
       "param": "subject",
+      "section": "Shot direction",
       "label": "Subject",
       "modes": [
         "forge"
@@ -63,6 +67,7 @@
     {
       "type": "slider",
       "param": "creativity",
+      "section": "Shot direction",
       "range": [
         0,
         100,
@@ -79,6 +84,7 @@
     {
       "type": "toggle",
       "param": "control_guide",
+      "section": "Motion guides",
       "uiOnly": true,
       "default": true,
       "label": "Control Guidance",
@@ -91,6 +97,7 @@
     {
       "type": "toggle",
       "param": "use_pose",
+      "section": "Motion guides",
       "default": true,
       "label": "Pose Control",
       "modes": [
@@ -106,6 +113,7 @@
     {
       "type": "toggle",
       "param": "use_depth",
+      "section": "Motion guides",
       "default": false,
       "label": "Depth Control",
       "modes": [
@@ -121,6 +129,7 @@
     {
       "type": "toggle",
       "param": "use_canny",
+      "section": "Motion guides",
       "default": false,
       "label": "Edge Control",
       "modes": [
@@ -136,6 +145,7 @@
     {
       "type": "toggle",
       "param": "use_anchor",
+      "section": "Motion guides",
       "default": false,
       "label": "Use Anchor",
       "modes": [
@@ -147,6 +157,7 @@
     {
       "type": "image-upload",
       "param": "anchor_image",
+      "section": "Motion guides",
       "slot": "in_anchor",
       "fileType": "style",
       "label": "Anchor Image",
@@ -163,6 +174,7 @@
     {
       "type": "toggle",
       "param": "use_end_frame",
+      "section": "Motion guides",
       "default": false,
       "label": "End Frame",
       "modes": [
@@ -174,6 +186,7 @@
     {
       "type": "image-upload",
       "param": "end_anchor_image",
+      "section": "Motion guides",
       "slot": "in_end_anchor",
       "fileType": "style",
       "label": "End Frame Image",
@@ -190,6 +203,7 @@
     {
       "type": "slider",
       "param": "end_frame_strength",
+      "section": "Motion guides",
       "range": [
         0,
         1,
@@ -210,6 +224,7 @@
     {
       "type": "select",
       "param": "speed",
+      "section": "Shot direction",
       "options": [
         "Quality",
         "Balanced",
@@ -250,6 +265,7 @@
     {
       "type": "image-upload",
       "param": "style_ref",
+      "section": "Cast & references",
       "slot": "in_style_ref",
       "fileType": "style",
       "strengthParam": "ipadapter_style_weight",
@@ -275,6 +291,7 @@
     {
       "type": "toggle",
       "param": "fullBodyReplace",
+      "section": "Cast & references",
       "default": false,
       "label": "Full Body Replacement",
       "hint": "Replaces the subject of the video with a character of your choosing. The subject is detected automatically. <b>WARNING: increases processing time significantly.</b>"
@@ -282,6 +299,7 @@
     {
       "type": "image-upload",
       "param": "body_image",
+      "section": "Cast & references",
       "slot": "in_ref_image",
       "fileType": "body",
       "feature": "fullBodyReplace",
@@ -291,6 +309,7 @@
     {
       "type": "slider",
       "param": "body_quality",
+      "section": "Cast & references",
       "range": [
         1,
         100,
@@ -304,6 +323,7 @@
     {
       "type": "toggle",
       "param": "body_solo",
+      "section": "Cast & references",
       "default": false,
       "feature": "fullBodyReplace",
       "label": "Solo (Body Replace Only)",
@@ -312,6 +332,7 @@
     {
       "type": "toggle",
       "param": "faceSwap",
+      "section": "Cast & references",
       "default": false,
       "label": "Face Swap",
       "hint": "Replace all faces in the video with a face of your choosing."
@@ -319,6 +340,7 @@
     {
       "type": "image-upload",
       "param": "face_image",
+      "section": "Cast & references",
       "slot": "in_face_image",
       "fileType": "face",
       "feature": "faceSwap",
@@ -328,6 +350,7 @@
     {
       "type": "toggle",
       "param": "liveportrait",
+      "section": "Cast & references",
       "default": false,
       "label": "Face Expression Transfer",
       "hint": "Transfers facial expressions from the original video to the new video."
@@ -335,6 +358,7 @@
     {
       "type": "lora-gallery",
       "param": "effects_lora",
+      "section": "Effects & finishing",
       "label": "Effects",
       "modes": [
         "forge",
@@ -348,6 +372,7 @@
     {
       "type": "vfx-gallery",
       "param": "ic_lora",
+      "section": "Effects & finishing",
       "label": "VFX",
       "modes": [
         "envision"
@@ -357,6 +382,7 @@
     {
       "type": "toggle",
       "param": "detailer",
+      "section": "Effects & finishing",
       "default": false,
       "label": "Detailer",
       "badge": "Legacy",
@@ -365,6 +391,7 @@
     {
       "type": "select",
       "param": "detailer_type",
+      "section": "Effects & finishing",
       "options": [
         "bbox/face_yolov8m.pt",
         "bbox/hand_yolov8s.pt",
@@ -378,6 +405,7 @@
     {
       "type": "slider",
       "param": "detailer_denoise",
+      "section": "Effects & finishing",
       "range": [
         0,
         1,
@@ -391,6 +419,7 @@
     {
       "type": "toggle",
       "param": "skinImprovement",
+      "section": "Effects & finishing",
       "default": false,
       "label": "Skin Improvement",
       "hint": "Slightly improves the quality of skin tones and textures in the output."
@@ -398,6 +427,7 @@
     {
       "type": "toggle",
       "param": "upscaler",
+      "section": "Effects & finishing",
       "default": false,
       "label": "Increase output resolution",
       "hint": "Increase your video's detail, sharpness, and resolution."
@@ -405,6 +435,7 @@
     {
       "type": "slider",
       "param": "upscale_multiplier",
+      "section": "Effects & finishing",
       "range": [
         2,
         4,

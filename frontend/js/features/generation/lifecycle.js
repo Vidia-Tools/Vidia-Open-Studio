@@ -25,7 +25,6 @@ import { updateNotification, showToastNotification, handleFatalError } from '../
 import { displayResult, clearResult, displayLocalOutputPath } from '../../ui/result-display.js';
 import {
     setProgressBarState,
-    setHeaderStartupProgress,
     hideHeaderStartupProgress,
     hideModelPreparation,
 } from '../../ui/progress.js';
@@ -34,7 +33,7 @@ import { MESSAGES } from '../../config/helper-messages.js';
 import { createLogger } from '../../utils/logger.js';
 import { getAllPendingFiles } from '../../ui/localFileStorage.js';
 import { openGenericModal, closeGenericModal } from '../../ui/genericModal.js';
-import { uploadPendingFiles } from './workflow-prep.js';
+import { localGenerationRequest, uploadPendingFiles } from './workflow-prep.js';
 import { setButtonsDisabled } from './ui-updates.js';
 import { getActiveErrors } from '../../ui/feature-warnings.js';
 
@@ -63,13 +62,10 @@ function animationElements() {
  * is a filesystem path (not a browser-served URL); if it is not an http(s) URL
  * it is surfaced as text via displayLocalOutputPath instead of a <video>.
  * @param {string} type - 'preview' or 'full'
- * @param {Object} options
- * @param {number} options.cost - Credit cost (unused in local mode)
- * @param {string} options.generation_id - Pre-minted generation id
+ * @param {string} generation_id - Pre-minted generation id
+ * @param {Array} pendingFiles - Validated browser inputs for this run
  */
-async function runLocalGeneration(type, { cost = 0, generation_id } = {}) {
-    // Local mode has no hosted R2 upload path; pending file inputs are not
-    // wired here. Rely on params.files.* already set where available.
+async function runLocalGeneration(type, generation_id, pendingFiles) {
     const payload = buildParams(generation_id);
 
     sendGAEvent('generation_api_request_sent', {
@@ -83,8 +79,7 @@ async function runLocalGeneration(type, { cost = 0, generation_id } = {}) {
 
     const response = await fetch(generateUrl(), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, type }),
+        ...localGenerationRequest({ ...payload, type }, pendingFiles),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || result.status !== 'success' || result.error) {
@@ -108,6 +103,7 @@ async function runLocalGeneration(type, { cost = 0, generation_id } = {}) {
         resolved_seed: resolvedSeed,
     });
     state.setWorkflowCompleted(true);
+    state.setCurrentHelperText('Result ready.');
 
     if (outputFile && /^https?:\/\//i.test(outputFile)) {
         displayResult(outputFile, resolvedSeed);
@@ -219,7 +215,9 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
     setButtonsDisabled(true);
     try { setProgressBarState('starting'); } catch (_) {}
     updateNotification(MESSAGES.NOTIFICATION.GENERATION_TIME, true, false, 0);
-    openGenericModal('This could take a while...', 'We will send you an email when your content is ready!', { isHtml: false });
+    if (!document.querySelector('.workspace-stage')) {
+        openGenericModal('This could take a while...', 'We will send you an email when your content is ready!', { isHtml: false });
+    }
     // 2026-07-09: `type` here is the generation type (forge/evolve/...), which
     // animations.js never handled, so no animation played at start. The run
     // begins with input uploads, so use the 'upload' wave state; the websocket
@@ -230,7 +228,7 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
         // Local mode: complete directly from the blocking POST /generate
         // response. Skips hosted upload, WebSocket, health poll, and watchdogs.
         if (!RUNPOD_MODE) {
-            await runLocalGeneration(type, { cost, generation_id });
+            await runLocalGeneration(type, generation_id, pending);
             return;
         }
 
@@ -274,6 +272,8 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
 
         if (RUNPOD_MODE) wsManager.rememberJob(generation_id);
 
+        if (RUNPOD_MODE) wsManager.rememberJob(generation_id);
+
         // Watchdog (a): backend health poll loop. GET /api/vidiaGeneration/status every
         // 2s x 60 via API_BASE. Transitions the bar from 'starting' -> 'active' and
         // surfaces a confirmed backend 'failed' job immediately. Fire-and-forget; it
@@ -306,9 +306,7 @@ export async function handleGeneration(type, { cost = 0 } = {}) {
                         if (health === 'starting') {
                             wsManager.showHostedJobPhase('starting');
                             try { setProgressBarState('starting'); } catch (_) {}
-                            updateNotification('Worker starting...', true, false, 0);
-                            const p = typeof data?.startupProgressPercent === 'number' ? data.startupProgressPercent : 5;
-                            try { setHeaderStartupProgress(p); } catch (_) {}
+                            updateNotification('Starting worker. Required models load next.', true, false, 0);
                         } else if (health === 'ok') {
                             wsManager.handleModelPreparation(data?.job?.modelPreparation || data?.job?.progress);
                             wsManager.showHostedJobPhase('active');

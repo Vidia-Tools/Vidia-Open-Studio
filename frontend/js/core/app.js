@@ -156,28 +156,80 @@ export class VidiaApp {
 
         // File upload (COPY-tier upload flow populates params.files.* on submit).
         if (uploadArea && fileUpload) {
-            uploadArea.addEventListener('click', () => fileUpload.click());
-            fileUpload.addEventListener('change', async (event) => {
-                await handleFileUpload(event, {
-                    uploadArea,
-                    spinner: uploadArea.querySelector('.spinner'),
-                    uploadIcon: uploadArea.querySelector('.upload-icon'),
-                    checkmarkIcon: uploadArea.querySelector('.checkmark-icon'),
-                });
+            const sourcePicker = document.getElementById('sourcePicker');
+            const replaceSource = document.getElementById('replaceSource');
+            const sampleSource = document.getElementById('workspaceSample');
+            const openPicker = () => fileUpload.click();
+            (sourcePicker || uploadArea).addEventListener('click', openPicker);
+            replaceSource?.addEventListener('click', openPicker);
+            sampleSource?.addEventListener('click', async () => {
+                const status = document.getElementById('sample-status');
+                sampleSource.disabled = true;
+                status.textContent = 'Loading example…';
+                try {
+                    const workflow = document.body.dataset.workflow;
+                    const examples = {
+                        trace: 'trace-source.mp4',
+                        evolve: 'evolve-source.mp4',
+                        forge: 'forge-source.mp4',
+                    };
+                    const name = Object.hasOwn(examples, workflow) ? examples[workflow] : examples.evolve;
+                    const response = await fetch('/assets/workflows/' + name);
+                    if (!response.ok) throw new Error();
+                    const blob = await response.blob();
+                    if (uploadArea.hasAttribute('data-filename') || uploadArea.hasAttribute('aria-busy')) return;
+                    const files = new DataTransfer();
+                    files.items.add(new File([blob], name, { type: 'video/mp4' }));
+                    fileUpload.files = files.files;
+                    fileUpload.dispatchEvent(new Event('change'));
+                    status.textContent = '';
+                } catch {
+                    status.textContent = 'The example could not load. Choose a video to continue.';
+                } finally {
+                    sampleSource.disabled = false;
+                }
             });
+            fileUpload.addEventListener('change', async (event) => {
+                const trigger = document.activeElement;
+                uploadArea.setAttribute('aria-busy', 'true');
+                if (sourcePicker) sourcePicker.disabled = true;
+                if (replaceSource) replaceSource.disabled = true;
+                try {
+                    await handleFileUpload(event, {
+                        uploadArea,
+                        spinner: uploadArea.querySelector('.spinner'),
+                        uploadIcon: uploadArea.querySelector('.upload-icon'),
+                        checkmarkIcon: uploadArea.querySelector('.checkmark-icon'),
+                    });
+                } finally {
+                    uploadArea.removeAttribute('aria-busy');
+                    if (sourcePicker) sourcePicker.disabled = false;
+                    if (replaceSource) replaceSource.disabled = false;
+                    if (trigger === sourcePicker || trigger === sampleSource) {
+                        const nextFocus = uploadArea.hasAttribute('data-filename') ? replaceSource : sourcePicker;
+                        nextFocus?.focus();
+                    }
+                    fileUpload.value = '';
+                }
+            });
+            if (sourcePicker) sourcePicker.disabled = false;
+            if (sampleSource) sampleSource.disabled = false;
         }
 
         // Generation handlers.
         if (previewButton) previewButton.addEventListener('click', () => this.handleGeneration('preview'));
         if (fullGenerationButton) fullGenerationButton.addEventListener('click', () => this.handleGeneration('full'));
 
-        // Navigation: "More Options" scrolls to the advanced panel, "Go back"
+        // Navigation: "More Options" scrolls to the advanced panel, "Back to top"
         // returns to the top (prod app.js smoothScroll on these anchors).
         const advancedButton = document.getElementById('advancedButton');
         const goBackButton = document.getElementById('goBackButton');
-        if (advancedButton) advancedButton.addEventListener('click', (e) => {
+        if (advancedButton && advancedButton.tagName !== 'SUMMARY') advancedButton.addEventListener('click', (e) => {
             e.preventDefault();
-            document.getElementById('advanced')?.scrollIntoView({ behavior: 'smooth' });
+            const advanced = document.getElementById('advanced');
+            const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+            advanced?.focus({ preventScroll: true });
+            advanced?.scrollIntoView({ behavior });
         });
         if (goBackButton) goBackButton.addEventListener('click', (e) => {
             e.preventDefault();
@@ -185,8 +237,9 @@ export class VidiaApp {
             // window, so window.scrollTo is a no-op there. Scrolling the
             // topmost element into view works for both scroll models.
             const top = document.querySelector('.mode-back') || document.body;
-            top.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+            top.scrollIntoView({ behavior, block: 'start' });
+            window.scrollTo({ top: 0, behavior });
         });
 
         // Hint icons: one delegated click handler covers both manifest-rendered
@@ -212,6 +265,9 @@ export class VidiaApp {
         // store and anchors warnings under the relevant manifest controls.
         initializeFeatureWarnings();
         initBuildMode();   // local-mode-only contributor editor (ST7); no-op otherwise
+        if (new URLSearchParams(location.search).get('build') === '1') {
+            document.getElementById('bmLaunch')?.click();
+        }
         logDebug('Features initialized');
     }
 

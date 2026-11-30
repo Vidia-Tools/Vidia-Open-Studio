@@ -211,11 +211,11 @@ export async function handleFileUpload(event, { uploadArea, spinner, uploadIcon,
         videoPreview.src = URL.createObjectURL(processedFile);
         videoPreview.loop = true;
         videoPreview.muted = true;
-        videoPreview.autoplay = true;
+        videoPreview.controls = true;
+        videoPreview.preload = 'metadata';
         videoPreview.playsInline = true;
         videoPreview.style.maxWidth = '100%';
         videoPreview.style.maxHeight = '100%';
-        videoPreview.style.borderRadius = '15px';
         videoPreview.style.objectFit = 'contain';
         uploadArea.appendChild(videoPreview);
         

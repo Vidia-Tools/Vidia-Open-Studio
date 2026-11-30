@@ -415,7 +415,8 @@ export function initBuildMode() {
   launch.id = 'bmLaunch';
   launch.type = 'button';
   launch.textContent = 'Build Mode';
-  document.body.appendChild(launch);
+  const navigation = document.querySelector('.mode-indicator');
+  (navigation || document.body).appendChild(launch);
 
   const panel = document.createElement('div');
   panel.id = 'bmPanel'; panel.hidden = true; panel.innerHTML = PANELS;

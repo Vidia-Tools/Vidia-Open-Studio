@@ -1,0 +1,779 @@
+/* The dashboard keeps its existing workflow controls and state classes. */
+.vidia-workspace {
+    --work-surface: #ffffff;
+    --work-edge: #dedce9;
+    --work-muted: #5c586c;
+    --work-accent: #663ac1;
+    --work-accent-hover: #512ba2;
+    --work-soft: #eee8fb;
+    --monitor-bg: #171522;
+    --monitor-fg: #eeeaf7;
+    background: #f4f3f8;
+    color: #211e30;
+    font-family: system-ui, sans-serif;
+}
+
+[data-theme="dark"] .vidia-workspace {
+    --work-surface: #211f2e;
+    --work-edge: #413d53;
+    --work-muted: #c0b9d0;
+    --work-accent: #c1a2ff;
+    --work-accent-hover: #d3baff;
+    --work-soft: #362c4e;
+    background: #171521;
+    color: #f4efff;
+}
+
+.vidia-workspace :where(button, a, input, select, textarea):focus-visible,
+.vidia-workspace .switch:has(input:focus-visible),
+.vidia-workspace #advanced:focus-visible {
+    outline: 2px solid var(--work-accent);
+    outline-offset: 3px;
+}
+
+.vidia-workspace .header-content,
+.vidia-workspace .container,
+.vidia-workspace #advanced {
+    box-sizing: border-box;
+    width: min(100%, 1440px);
+    max-width: 1440px;
+    margin-inline: auto;
+}
+
+.vidia-workspace header#top {
+    padding-block: 10px;
+    background: var(--work-surface);
+    box-shadow: none;
+    border-bottom: 1px solid var(--work-edge);
+}
+
+.vidia-workspace .header-content {
+    min-height: 42px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: 18px;
+    padding-inline: clamp(16px, 3vw, 42px);
+}
+
+.vidia-workspace .auth-buttons {
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+}
+
+.vidia-workspace .auth-button,
+.vidia-workspace .history-nav-button {
+    background: var(--work-soft);
+    color: var(--work-accent);
+    border: 1px solid transparent;
+    border-radius: 7px;
+    margin: 0;
+    min-height: 38px;
+    transform: none;
+    box-shadow: none;
+}
+
+.vidia-workspace .mode-indicator {
+    position: static;
+    transform: none;
+    animation: none;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+    gap: 9px;
+}
+
+.vidia-workspace .mode-info {
+    gap: 7px;
+    padding: 5px 8px;
+    background: var(--work-soft);
+    border-radius: 7px;
+}
+
+.vidia-workspace .mode-title {
+    margin: 0;
+    font-size: .9rem;
+    color: var(--work-accent);
+    transform: none;
+}
+
+.vidia-workspace .mode-logo {
+    width: 23px;
+    height: 23px;
+}
+
+.vidia-workspace .back-arrow {
+    font-size: .83rem;
+    font-weight: 600;
+    transform: none;
+}
+
+.vidia-workspace .back-arrow svg {
+    width: 16px;
+    height: 16px;
+}
+
+.vidia-workspace .container {
+    min-height: 0;
+    padding: clamp(17px, 3vw, 34px) clamp(16px, 3vw, 42px);
+}
+
+.vidia-workspace .prompt-generate-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(268px, 316px);
+    align-items: start;
+    gap: 16px;
+}
+
+.vidia-workspace .main-section {
+    margin: 0;
+    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.workspace-monitor,
+.workspace-inspector {
+    min-width: 0;
+    background: var(--work-surface);
+    border: 1px solid var(--work-edge);
+    border-radius: 11px;
+}
+
+.workspace-monitor {
+    overflow: hidden;
+}
+
+.monitor-header {
+    min-height: 48px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 12px;
+}
+
+.monitor-header h1,
+.monitor-header h2,
+.inspector-heading {
+    margin: 0;
+    font-size: .97rem;
+    font-weight: 670;
+}
+
+.monitor-action {
+    visibility: hidden;
+    border: 0;
+    border-radius: 5px;
+    min-height: 36px;
+    padding-inline: 8px;
+    color: var(--work-accent);
+    background: var(--work-soft);
+    font: inherit;
+    font-size: .78rem;
+    font-weight: 620;
+    cursor: pointer;
+}
+
+.workspace-monitor:has(.upload-area[data-filename]) .monitor-action {
+    visibility: visible;
+}
+
+.vidia-workspace .upload-area,
+.vidia-workspace .result-area {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+    background: var(--monitor-bg);
+    color: var(--monitor-fg);
+    cursor: default;
+}
+
+.vidia-workspace .upload-area {
+    background: radial-gradient(ellipse at center, #262239, var(--monitor-bg) 78%);
+}
+
+.source-picker {
+    display: grid;
+    place-items: center;
+    gap: 7px;
+    min-width: min(180px, 87%);
+    padding: 14px 10px;
+    border: 1px solid #625775;
+    border-radius: 9px;
+    background: #262239;
+    color: var(--monitor-fg);
+    font: inherit;
+    font-size: .95rem;
+    font-weight: 650;
+    cursor: pointer;
+    transition: border-color var(--motion-fast), background var(--motion-fast);
+}
+
+.source-picker:hover,
+.source-picker:focus-visible {
+    border-color: #cbb0ff;
+    background: #352a50;
+    outline-color: #cbb0ff;
+}
+
+.source-picker small,
+.workspace-result-empty {
+    color: #c1b8d2;
+    font-size: .8rem;
+    font-weight: 450;
+    text-align: center;
+}
+
+.source-picker .upload-icon {
+    width: 25px;
+    height: 25px;
+    fill: #c7a9ff;
+}
+
+.vidia-workspace .upload-area[data-filename] .source-picker,
+.vidia-workspace .upload-area[aria-busy="true"] .source-picker {
+    display: none;
+}
+
+.vidia-workspace .input-video-preview,
+.vidia-workspace .result-content video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.workspace-result-empty {
+    margin: 0;
+    padding-inline: 15px;
+    pointer-events: none;
+}
+
+.result-area:has(.result-content.visible, .loading-bar[class*="progress--"], .result-notification.visible) .workspace-result-empty {
+    visibility: hidden;
+}
+
+.vidia-workspace .animation-container:not(.upload-animation, .connecting-animation, .preview-animation, .full-generation-animation) {
+    opacity: .13;
+}
+
+.vidia-workspace .result-notification {
+    max-width: calc(100% - 22px);
+    box-sizing: border-box;
+    background: #282337;
+    color: #f3eefc;
+}
+
+.vidia-workspace .result-buttons {
+    bottom: 45px;
+    gap: 7px;
+}
+
+.workspace-inspector {
+    padding: 14px;
+}
+
+.vidia-workspace .prompt-area,
+.vidia-workspace .prompt-template,
+.vidia-workspace .background-input-group {
+    display: grid;
+    gap: 10px;
+}
+
+.workspace-field {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    color: inherit;
+    font-size: .84rem;
+    font-weight: 620;
+}
+
+.workspace-field small {
+    color: var(--work-muted);
+    font-size: .73rem;
+    font-weight: 450;
+}
+
+.vidia-workspace .workspace-field :is(input, select) {
+    grid-column: 1 / -1;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    border: 1px solid var(--work-edge);
+    border-radius: 7px;
+    background: var(--work-surface);
+    color: inherit;
+    font: inherit;
+    font-weight: 450;
+    box-shadow: none;
+}
+
+.vidia-workspace .workspace-field input::placeholder {
+    color: var(--work-muted);
+}
+
+.vidia-workspace .background-input-group .toggle-container {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+}
+
+.workspace-toggle-label,
+.vidia-workspace .prompt-helper {
+    color: var(--work-muted);
+    font-size: .8rem;
+}
+
+.vidia-workspace .prompt-helper {
+    align-items: flex-start;
+    min-height: 22px;
+}
+
+.vidia-workspace .helper-icon {
+    flex: none;
+}
+
+.vidia-workspace .generate-button-area {
+    position: static;
+    margin: 0;
+    padding: 10px 0 0;
+    border: 0;
+    border-top: 1px solid var(--work-edge);
+    background: transparent;
+    backdrop-filter: none;
+}
+
+.vidia-workspace .credit-info {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 10px;
+    margin: 0 0 8px;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    color: var(--work-muted);
+    font-size: .75rem;
+}
+
+.vidia-workspace .top-up-button {
+    padding: 5px 0;
+    background: transparent;
+    color: var(--work-accent);
+    text-decoration: underline;
+}
+
+.vidia-workspace .button-container {
+    display: grid;
+    gap: 7px;
+}
+
+.vidia-workspace .split-button {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    gap: 6px;
+    margin: 0;
+    box-shadow: none;
+    overflow: visible;
+}
+
+.vidia-workspace :is(.generate-button, .advanced-button) {
+    box-sizing: border-box;
+    min-height: 42px;
+    padding: 7px 5px;
+    border: 1px solid var(--work-accent);
+    border-radius: 7px;
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 650;
+    line-height: 1.2;
+    transform: none;
+    box-shadow: none;
+}
+
+.vidia-workspace .generate-button {
+    background: var(--work-accent);
+    color: var(--work-surface);
+}
+
+.vidia-workspace .generate-button:hover:not(:disabled) {
+    background: var(--work-accent-hover);
+}
+
+.vidia-workspace .preview-button {
+    background: var(--work-soft);
+    color: var(--work-accent);
+}
+
+.vidia-workspace .preview-button:hover:not(:disabled) {
+    background: var(--work-surface);
+}
+
+.vidia-workspace .generate-button:disabled {
+    color: var(--work-muted);
+    border-color: var(--work-edge);
+    background: transparent;
+}
+
+.vidia-workspace .advanced-button {
+    order: 1;
+    background: transparent;
+    color: inherit;
+    border-color: var(--work-edge);
+}
+
+.vidia-workspace .advanced-button::before,
+.vidia-workspace .advanced-button::after {
+    content: none;
+}
+
+.vidia-workspace #advanced {
+    width: calc(100% - 2 * clamp(16px, 3vw, 42px));
+    max-width: 1356px;
+    padding: clamp(14px, 2vw, 22px);
+    border: 1px solid var(--work-edge);
+    box-shadow: none;
+    background: var(--work-surface);
+    scroll-margin-top: 12px;
+}
+
+.vidia-workspace #advanced > .inspector-heading {
+    margin-bottom: 13px;
+}
+
+.vidia-workspace #advanced .advanced-setting {
+    border: 1px solid var(--work-edge);
+    background: var(--work-surface);
+    box-shadow: none;
+}
+
+.vidia-workspace #advanced .advanced-setting-label {
+    color: inherit;
+}
+
+.vidia-workspace #advanced .advanced-select {
+    background: var(--work-surface);
+    color: inherit;
+    border: 1px solid var(--work-edge);
+    box-shadow: none;
+}
+
+@media (max-width: 1020px) {
+    .vidia-workspace .prompt-generate-container {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vidia-workspace .prompt-template {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .vidia-workspace .background-input-group {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .vidia-workspace .header-content {
+        grid-template-columns: 1fr auto;
+        row-gap: 8px;
+    }
+
+    .vidia-workspace .mode-indicator {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-content: space-between;
+    }
+
+    .vidia-workspace .auth-buttons {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .vidia-workspace .main-section {
+        display: contents;
+    }
+
+    .vidia-workspace .workspace-monitor:last-child {
+        grid-row: 3;
+    }
+
+    .vidia-workspace .prompt-template {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vidia-workspace .monitor-header {
+        min-height: 44px;
+    }
+}
+
+/* Keep the chooser’s viewfinder and workflow color through direction and review. */
+.vidia-workspace {
+    --workspace-accent: #ffad99;
+    background: #f5f1eb;
+}
+[data-theme="dark"] .vidia-workspace { background: #111018; }
+.vidia-workspace[data-workflow="trace"] { --workspace-accent: #ddbcff; }
+.vidia-workspace[data-workflow="evolve"] { --workspace-accent: #ffda83; }
+.vidia-workspace .mode-info { background: var(--workspace-accent); }
+.vidia-workspace .mode-info .mode-title { color: #291e34; }
+
+.workspace-stage {
+    min-width: 0;
+    border: 1px solid #51465b;
+    border-radius: 9px;
+    overflow: hidden;
+    background: #191522;
+    color: #fcf8f2;
+}
+.workspace-stage-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .4rem .65rem;
+    justify-content: space-between;
+    padding: .42rem .65rem;
+    min-height: 48px;
+    border-bottom: 1px solid #51465b;
+}
+.workspace-stage-bar > strong { font-size: .83rem; }
+.workspace-stage-bar > strong::before {
+    display: inline-block;
+    content: "";
+    width: 7px;
+    height: 7px;
+    background: var(--workspace-accent);
+    border-radius: 50%;
+    margin-inline-end: .45rem;
+}
+.workspace-views { display: flex; gap: .25rem; }
+.workspace-stage-bar button {
+    min-height: 36px;
+    padding: .25rem .52rem;
+    border: 1px solid #66596e;
+    border-radius: 5px;
+    background: #201a2b;
+    color: #f3eef7;
+    cursor: pointer;
+    font: 630 .76rem system-ui, sans-serif;
+}
+.workspace-stage-bar button[aria-pressed="true"] {
+    background: var(--workspace-accent);
+    color: #281e30;
+    border-color: var(--workspace-accent);
+}
+.workspace-stage :where(button, video):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.workspace-stage .main-section { gap: 1px; background: #51465b; }
+.workspace-stage .workspace-monitor { border: 0; border-radius: 0; background: #211a2c; }
+.workspace-stage .workspace-monitor[hidden],
+.workspace-stage-bar button[hidden] { display: none !important; }
+.workspace-stage .monitor-header { color: #f3eef7; min-height: 42px; }
+.monitor-label { display: grid; min-width: 0; gap: .12rem; }
+#source-filename {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: #d6cedd; font: .7rem/1.25 ui-monospace, monospace;
+}
+.workspace-stage .monitor-action { flex: none; }
+.result-ready { color: var(--workspace-accent); font-size: .7rem; text-align: right; }
+.workspace-stage .monitor-action { background: #403251; color: #f5eafe; }
+.workspace-stage .upload-area, .workspace-stage .result-area { aspect-ratio: 4 / 3; }
+.workspace-stage:not([data-layout="both"]) .main-section { grid-template-columns: minmax(0, 1fr); }
+.workspace-stage:not([data-layout="both"]) :is(.upload-area, .result-area) {
+    aspect-ratio: 16 / 9;
+    max-height: 64vh;
+}
+.workspace-stage .result-content.visible { animation: result-in 270ms ease-out both; }
+@keyframes result-in { from { clip-path: inset(0 0 0 7%); } to { clip-path: inset(0); } }
+.vidia-workspace .workspace-result-empty { z-index: 1; }
+.vidia-workspace .workspace-inspector { border-radius: 9px; }
+.vidia-workspace .workflow-intent { margin: 0; font-size: .81rem; color: var(--work-muted); line-height: 1.35; }
+.vidia-workspace #advanced {
+    width: 100%;
+    margin: .65rem 0 0;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid var(--work-edge);
+}
+.vidia-workspace #advanced summary {
+    padding: .68rem .55rem;
+    cursor: pointer;
+    font-size: .85rem;
+    font-weight: 680;
+}
+.vidia-workspace #advanced[open] summary { border-bottom: 1px solid var(--work-edge); }
+.vidia-workspace #advanced #osControls { padding: .45rem; }
+.vidia-workspace #advanced .advanced-setting { padding: .55rem; gap: .5rem; }
+.vidia-workspace #advanced .advanced-setting-control { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.vidia-workspace #advanced .advanced-select { min-width: 0; max-width: 100%; }
+.vidia-workspace #advanced .advanced-dropdown-content { grid-template-columns: minmax(0, 1fr); }
+.vidia-workspace #advanced .advanced-setting-label { overflow-wrap: anywhere; }
+.vidia-workspace #advanced .os-controls-mount { min-width: 0; }
+.vidia-workspace #advanced :is(.lora-gallery-button, .vfx-gallery-button) { max-width: 100%; }
+@media (max-width: 600px) {
+    .vidia-workspace .workspace-stage .main-section { display: grid; }
+    .vidia-workspace .workspace-stage .workspace-monitor:last-child { grid-row: auto; }
+    .workspace-stage .monitor-header { min-height: 39px; padding-inline: .45rem; }
+    .workspace-stage-bar button, .workspace-stage .monitor-action { min-height: 42px; }
+    .workspace-stage[data-layout="both"] .monitor-label { display: contents; }
+    .workspace-stage[data-layout="both"] .monitor-header { flex-wrap: wrap; }
+    .workspace-stage[data-layout="both"]:has(.upload-area[data-filename]) .monitor-header { min-height: 64px; }
+    .workspace-stage[data-layout="both"] #source-filename { order: 1; flex: 0 0 100%; padding-bottom: .2rem; }
+    .workspace-stage[data-layout="both"][data-portrait] :is(.upload-area, .result-area) {
+        aspect-ratio: 4 / 5;
+    }
+    .workspace-stage .upload-area .source-picker { min-width: 0; max-width: calc(100% - 12px); padding-inline: .32rem; }
+}
+.source-entry { display: grid; place-items: center; gap: .35rem; max-width: 100%; padding: 0 .35rem; }
+.vidia-workspace .upload-area:is([data-filename], [aria-busy="true"]) .source-entry { display: none; }
+.source-sample {
+    border: 0;
+    background: transparent;
+    color: #eee5fb;
+    text-decoration: underline;
+    text-underline-offset: .23em;
+    font: 580 .78rem system-ui, sans-serif;
+    min-height: 38px;
+    cursor: pointer;
+}
+.source-sample-status { font: .75rem system-ui, sans-serif; text-align: center; }
+.source-sample-status:empty { display: none; }
+.source-entry button:disabled { opacity: .6; cursor: wait; }
+.vidia-workspace .demo-badge {
+    color: var(--work-accent);
+    background: var(--work-soft);
+    border-color: var(--work-edge);
+    box-shadow: none;
+}
+@media (min-width: 1021px) {
+    .vidia-workspace #advanced #osControls {
+        max-height: min(48vh, 26rem);
+        overflow-y: auto;
+        scrollbar-color: var(--work-accent) var(--work-surface);
+    }
+}
+.workspace-stage .result-tools:empty { display: none; }
+.workspace-stage .result-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .35rem;
+    min-height: 44px;
+    padding: .35rem .45rem;
+    border-top: 1px solid #51465b;
+    color: #eee5f5;
+}
+.workspace-stage .result-tools .result-buttons {
+    position: static;
+    transform: none;
+    opacity: 1;
+    gap: .32rem;
+}
+.workspace-stage .result-tools .result-button {
+    min-height: 36px;
+    padding: .23rem .48rem;
+    font: 650 .74rem system-ui, sans-serif;
+    border-radius: 5px;
+    gap: .3rem;
+    background: #403251;
+    box-shadow: none;
+}
+.workspace-stage .result-tools .result-button svg { width: 14px; height: 14px; }
+.workspace-stage .result-tools .share-button::after { content: none; }
+.workspace-stage .result-tools .result-seed { font: .72rem system-ui, sans-serif; }
+
+/* The inspector reads like a shot sheet. Each department opens independently. */
+.vidia-workspace #advanced #osControls { padding: 0 .7rem .35rem; }
+.vidia-workspace #advanced .workflow-section { margin: 0; border-top: 1px solid var(--work-edge); }
+.vidia-workspace #advanced .workflow-section[hidden] { display: none; }
+.vidia-workspace #advanced .workflow-section > summary {
+    display: flex; align-items: center; gap: .55rem; padding: .62rem .18rem;
+    min-height: 44px; border: 0; list-style: none; color: inherit;
+    font-weight: 650; letter-spacing: -.012em;
+}
+.workflow-section > summary::-webkit-details-marker { display: none; }
+.workflow-section > summary small {
+    margin-left: auto; color: var(--work-muted); font: .72rem ui-monospace, monospace;
+}
+.workflow-section > summary::after {
+    content: ''; width: 7px; height: 7px; margin: 0 .3rem .15rem .15rem;
+    border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+.workflow-section[open] > summary::after { transform: rotate(225deg); margin-top: .4rem; }
+.vidia-workspace #advanced .workflow-section[open] > summary { color: var(--work-accent); }
+.vidia-workspace #advanced summary:focus-visible { outline: 2px solid var(--work-accent); outline-offset: -2px; }
+.vidia-workspace #advanced .advanced-setting {
+    margin: 0; padding: .6rem .25rem; border: 0; border-radius: 0; box-shadow: none;
+    background: transparent; color: inherit; gap: .28rem;
+}
+.vidia-workspace #advanced .advanced-setting.defining-feature::before { content: none; }
+.vidia-workspace #advanced .advanced-setting-label { margin: 0; color: inherit; font: 600 .82rem/1.35 system-ui, sans-serif; gap: .35rem; }
+.vidia-workspace #advanced .advanced-setting:has(.switch) { flex-flow: row wrap; align-items: center; justify-content: space-between; }
+.vidia-workspace #advanced .setting-hint { width: 100%; margin: .2rem 0; font: .8rem/1.5 system-ui, sans-serif; color: var(--work-muted); background: transparent; }
+.vidia-workspace #advanced .hint-icon { position: static; display: inline-grid; place-items: center; width: 25px; height: 25px; padding: 0; background: transparent; color: var(--work-muted); border: 1px solid var(--work-edge); box-shadow: none; font: 600 .72rem system-ui; }
+.vidia-workspace #advanced .hint-icon[aria-expanded="true"] { background: var(--work-soft); color: var(--work-accent); }
+.vidia-workspace #advanced .advanced-select { width: 100%; min-height: 38px; background-color: var(--work-surface); color: inherit; border: 1px solid var(--work-edge); border-radius: 5px; }
+.vidia-workspace #advanced .advanced-setting-value { font: .78rem ui-monospace, monospace; color: var(--work-accent); }
+.vidia-workspace #advanced .os-subcontrol { margin-inline-start: .6rem; padding-inline-start: .65rem; border-inline-start: 2px solid var(--work-edge); }
+.vidia-workspace #advanced .advanced-setting-control:has(> input[type="range"]) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .65rem;
+}
+.vidia-workspace #advanced input[type="range"] {
+    min-width: 0; width: 100%; min-height: 40px; margin: 0; padding: 0;
+    background: linear-gradient(var(--work-edge), var(--work-edge)) center / 100% 3px no-repeat;
+    box-shadow: none; cursor: pointer;
+}
+.vidia-workspace #advanced input[type="range"]::-webkit-slider-thumb {
+    width: 15px; height: 21px; border-radius: 3px; background: var(--work-accent); box-shadow: none;
+}
+.vidia-workspace #advanced input[type="range"]::-moz-range-thumb {
+    width: 15px; height: 21px; border: 0; border-radius: 3px; background: var(--work-accent);
+}
+.vidia-workspace #advanced input[type="range"]:focus-visible { outline: 2px solid var(--work-accent); outline-offset: 0; }
+.vidia-workspace #advanced .advanced-setting-value { min-width: 3ch; padding: 0; text-align: right; }
+.vidia-workspace .mode-indicator #bmLaunch {
+    position: static; min-height: 34px; padding: .3rem .5rem; z-index: auto;
+    background: transparent; border: 1px solid var(--work-edge); color: var(--work-muted);
+    font: 600 .75rem system-ui, sans-serif; white-space: nowrap;
+}
+
+.vidia-workspace #advanced {
+    margin: .85rem 0;
+    border-color: var(--work-accent);
+}
+.vidia-workspace #advanced > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .12rem .75rem;
+    align-items: center;
+    padding: .72rem .8rem;
+    min-height: 50px;
+    border-radius: 5px;
+    background: var(--work-soft);
+    color: var(--work-accent);
+    list-style: none;
+    font-size: .98rem;
+}
+.vidia-workspace #advanced > summary::-webkit-details-marker { display: none; }
+.vidia-workspace #advanced > summary::after {
+    content: '+';
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    font: 450 1.35rem/1 system-ui, sans-serif;
+}
+.vidia-workspace #advanced[open] > summary::after { content: '−'; }
+.vidia-workspace #advanced > summary small {
+    grid-column: 1;
+    color: var(--work-muted);
+    font-size: .73rem;
+    font-weight: 500;
+}

@@ -559,7 +559,7 @@ def _run_stage(graph, info, progress, stage_relay, log_state):
     raise PipelineError("Max retries reached while waiting for stage completion")
 
 
-def run_pipeline(generation_id, user_id, params, relay, progress, run_type="full"):
+def run_pipeline(generation_id, user_id, params, relay, progress, run_type="full", *, input_paths=None):
     """Execute all active stages for one generation. Returns result dict."""
     _apply_runtime_defaults(params)
     manifest = load_manifest()
@@ -577,7 +577,11 @@ def run_pipeline(generation_id, user_id, params, relay, progress, run_type="full
         logger.info(f"[SEED] resolved random seed {seed} for generation_id={generation_id}")
     params["seed"] = seed
 
-    file_paths = download_files(params.get("files"), os.path.join(gen_dir, "inputs"))
+    local_inputs = input_paths or {}
+    remote_inputs = {slot: url for slot, url in (params.get("files") or {}).items()
+                     if slot not in local_inputs}
+    file_paths = download_files(remote_inputs, os.path.join(gen_dir, "inputs"))
+    file_paths.update(local_inputs)
     state = _load_state(state_path)
     # The original source video is the initial "previous output": prompt_prep is
     # text-only (no video), so the first video stage's [in_prev] must resolve to

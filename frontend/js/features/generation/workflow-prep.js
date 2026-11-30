@@ -26,6 +26,19 @@ function slotFor(pendingFile) {
     return SLOT_BY_FILETYPE[pendingFile.fileType] || `in_${pendingFile.fileType}`;
 }
 
+export function localGenerationRequest(payload, pendingFiles) {
+    const files = new Map(pendingFiles.map(({ file, ...entry }) => [slotFor(entry), file]));
+    if (!files.size) {
+        return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+    }
+    const inputs = [...files].map(([slot, file]) => ({ slot, name: file.name, size: file.size }));
+    // A JSON header followed by the files in header order lets the local
+    // server stream them to disk without base64 or a large in-memory parse.
+    const body = new Blob([JSON.stringify({ payload, inputs }) + '\n', ...files.values()],
+        { type: 'application/vnd.vidia.generation' });
+    return { body };
+}
+
 /**
  * Upload all pending files to S3 before generation, then record their public
  * URLs into params.files.* keyed by input slot.

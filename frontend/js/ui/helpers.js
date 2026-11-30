@@ -301,8 +301,10 @@ export function updateNotification(text, visible = true, isError = false, autoHi
     // Add close button if it doesn't already exist
     let closeButton = notification.querySelector('.notification-close');
     if (!closeButton && visible) {
-        closeButton = document.createElement('div');
+        closeButton = document.createElement('button');
+        closeButton.type = 'button';
         closeButton.className = 'notification-close';
+        closeButton.setAttribute('aria-label', 'Dismiss result notification');
         closeButton.textContent = '×';
         
         // Apply styles
@@ -715,6 +717,7 @@ export function toggleHint(event) {
         }
         const isNowVisible = hintElement.style.display === 'none';
         hintElement.style.display = isNowVisible ? 'block' : 'none';
+        event.target.setAttribute('aria-expanded', String(isNowVisible));
         
         const hintLabelElement = advancedSetting.querySelector('.advanced-setting-label');
         // Attempt to get a more specific label, fallback to a generic one

@@ -1,0 +1,162 @@
+:root {
+    color-scheme: dark;
+    --canvas: #111018;
+    --surface: #201d2b;
+    --ink: #fcf8f1;
+    --muted: #c2baca;
+    --edge: #423a50;
+    --focus: #dec1ff;
+    font-family: system-ui, sans-serif;
+    background: var(--canvas);
+    color: var(--ink);
+}
+:root[data-theme="light"] {
+    color-scheme: light;
+    --canvas: #f5f1eb;
+    --surface: #fffcf7;
+    --ink: #231d31;
+    --muted: #5d5369;
+    --edge: #d4c8dc;
+    --focus: #693ba8;
+}
+body[data-workflow="trace"] { --accent: #ddbcff; }
+body[data-workflow="evolve"] { --accent: #ffda83; }
+body { --accent: #ffad99; margin: 0; }
+* { box-sizing: border-box; }
+h1, h2, p { margin: 0; }
+button, a { color: inherit; }
+button { cursor: pointer; font: inherit; }
+:where(a, button, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+img { display: block; }
+[hidden] { display: none !important; }
+.studio-header {
+    padding: .65rem max(1rem, calc((100% - 79rem) / 2));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+    border-bottom: 1px solid var(--edge);
+    background: var(--surface);
+}
+.studio-brand { display: flex; align-items: center; gap: .55rem; text-decoration: none; font-weight: 730; }
+.studio-brand strong { color: var(--muted); font-weight: 530; }
+.quiet { min-height: 42px; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); font-size: .83rem; font-weight: 650; padding: .35rem .7rem; }
+.quiet:hover { border-color: var(--focus); }
+main { max-width: 81rem; margin: auto; padding: clamp(1.1rem, 3.5vw, 2.75rem) 1rem 2.25rem; }
+.intro { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: clamp(.8rem, 2vw, 1.6rem); }
+.intro h1 { font-size: clamp(2.4rem, 6.2vw, 5.7rem); letter-spacing: -.052em; line-height: .84; font-weight: 830; }
+.intro p { max-width: 29ch; color: var(--muted); font-size: .91rem; line-height: 1.4; }
+.studio-launch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 315px); gap: 1rem; align-items: start; }
+.launch-screen { overflow: hidden; border: 1px solid #4c4157; border-radius: 8px; background: #191522; color: #fbf7f4; }
+.screen-bar, .screen-controls { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 42px; padding: .35rem .7rem; }
+.screen-bar { font-size: .81rem; border-bottom: 1px solid #4c4157; }
+.screen-bar > .screen-version {
+    min-width: 4.7rem;
+    padding: .18rem .42rem;
+    border: 1px solid #685970;
+    border-radius: 3px;
+    text-align: center;
+    font: 600 .72rem/1.2 ui-monospace, monospace;
+}
+.screen-bar > .screen-version[data-version="result"] {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+#screen-clip { color: #d6cedd; font-size: .76rem; }
+.signal { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-inline-end: .4rem; }
+.screen-frame { aspect-ratio: 16/9; position: relative; background: #15121e; isolation: isolate; }
+.screen-frame img, .screen-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.screen-frame img { object-fit: contain; }
+.screen-frame[data-media="evolve"] video { background: #15121e; }
+.screen-frame img.reveal-frame { animation: screen-change 280ms cubic-bezier(.22,.65,.24,1) both; }
+@keyframes screen-change { from { opacity: .45; clip-path: inset(0 9% 0 0); } to { opacity: 1; clip-path: inset(0); } }
+.screen-play {
+    position: absolute;
+    inset: auto .75rem .75rem auto;
+    min-width: 46px;
+    min-height: 44px;
+    border: 1px solid #ffffff82;
+    border-radius: 6px;
+    background: #21192deb;
+    color: #fff;
+    font-size: .9rem;
+}
+.screen-play:hover { background: #0e0a16; }
+.screen-timeline { height: 3px; position: relative; background: #40354f; }
+.screen-timeline-fill { height: 100%; background: var(--accent); transform: scaleX(var(--playhead, 0)); transform-origin: left; }
+.screen-timeline-cut { position: absolute; inset: 0 auto 0 var(--cut, 0%); width: 2px; background: #f6edf8; }
+.launch-screen :where(button):focus-visible { outline-color: #fff; }
+#screen-status { position: absolute; inset: auto auto .75rem .75rem; max-width: 70%; padding: .45rem; background: #21192deb; font-size: .81rem; }
+.version-buttons { display: flex; gap: .3rem; }
+.version-buttons button { min-height: 36px; padding: .25rem .6rem; border: 1px solid #5e526b; border-radius: 4px; background: transparent; font-size: .78rem; }
+.version-buttons button[aria-pressed="true"] { background: var(--accent); color: #21192d; border-color: var(--accent); font-weight: 690; }
+.workflow-panel { min-width: 0; display: grid; gap: .8rem; }
+.workflow-rail { display: grid; border-top: 1px solid var(--edge); }
+.workflow-rail button {
+    min-height: 57px;
+    display: grid;
+    grid-template-columns: 30px minmax(0,1fr) auto;
+    gap: .5rem;
+    align-items: center;
+    padding: .45rem .55rem;
+    text-align: left;
+    border: 0;
+    border-bottom: 1px solid var(--edge);
+    background: transparent;
+    transition: background-color 180ms, color 180ms;
+}
+.workflow-rail button:hover { background: var(--surface); }
+.workflow-rail button[aria-pressed="true"] { background: var(--accent); color: #23192a; }
+.workflow-rail button strong { font-weight: 790; font-size: 1.17rem; overflow-wrap: anywhere; }
+.workflow-rail button > :last-child { font-size: .74rem; }
+.mode-mark { display: flex; width: 29px; height: 29px; }
+.mode-mark svg { width: 100%; height: 100%; overflow: visible; }
+.workflow-detail { padding-inline: .05rem; }
+.workflow-detail p { color: var(--muted); font-size: .88rem; line-height: 1.45; }
+#workflow-options { font-size: .75rem; margin-top: .45rem; }
+.open-workflow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .55rem .75rem;
+    min-height: 44px;
+    background: #251c32;
+    color: #fbf7f2;
+    border-radius: 6px;
+    font-weight: 730;
+    text-decoration: none;
+}
+[data-theme="dark"] .open-workflow { background: #f2e8fa; color: #241a32; }
+.open-workflow:hover { text-decoration: underline; }
+.extend {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .65rem .15rem; min-height: 44px; border-top: 1px solid var(--edge);
+    color: var(--muted); font-size: .83rem; font-weight: 650; text-decoration: none;
+}
+.extend:hover { color: inherit; }
+.extend span { transition: transform 220ms ease; }
+.extend:is(:hover, :focus-visible) span { transform: translate(2px, -2px); }
+.extend a { display: inline-block; margin-top: .45rem; }
+dialog { width: min(92vw, 50rem); padding: .8rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); color: var(--ink); }
+dialog::backdrop { background: #171421bc; }
+dialog[open] { animation: screen-change 180ms ease-out both; }
+.preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .7rem; }
+.preview-header h2 { font-size: 1rem; }
+#preview-video { display: block; width: 100%; aspect-ratio: 16/9; max-height: 64vh; background: #14111d; }
+#preview-status { margin-top: .5rem; color: var(--muted); }
+@media (max-width: 700px) {
+    .intro { display: block; }
+    .intro p { margin-top: .6rem; max-width: 44ch; }
+    .studio-launch { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+    .screen-frame:is([data-media="trace"], [data-media="evolve"]) { aspect-ratio: 4 / 3; }
+    .workflow-rail { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .workflow-rail button { grid-template-columns: 22px minmax(0,1fr); gap: .3rem; min-height: 50px; }
+    .workflow-rail .mode-mark { width: 22px; height: 22px; }
+    .workflow-rail button > :last-child:not(strong) { display: none; }
+}
+@media (max-width: 350px) { .studio-brand img { width: 35px; } .studio-brand, .quiet { font-size: .77rem; } }
+@media (prefers-reduced-motion: reduce) { *, dialog[open] { animation-duration: 0s !important; transition-duration: 0s !important; } }
+
+.workflow-rail button:not(:has(strong)) { display: block; overflow-wrap: anywhere; }
+.workflow-rail button[aria-pressed="true"] .mode-mark { padding: 3px; border-radius: 4px; background: #2a2038; }

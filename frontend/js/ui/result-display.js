@@ -1,5 +1,6 @@
 // Import dependencies
 import { createLogger } from '../utils/logger.js';
+import { RUNPOD_MODE } from '../config/index.js';
 import { MESSAGES } from '../config/helper-messages.js';
 import { updateNotification } from './helpers.js';
 import { getSession } from '../session.js';
@@ -10,6 +11,7 @@ const logDebug = createLogger('Result Display');
 export function clearResult() {
     const resultContent = document.querySelector('.result-content');
     const animationContainer = document.querySelector('.animation-container');
+    document.getElementById('result-tools')?.replaceChildren();
     if (resultContent) {
         resultContent.innerHTML = '';
         resultContent.style.opacity = '0';
@@ -30,7 +32,8 @@ export function displayResult(videoUrl, resolvedSeed = null) {
     // First, properly fade out the animation container
     animationContainer.style.opacity = '0';
     
-    // After animation fades out, show the result
+    // After animation fades out, show the result.
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     setTimeout(() => {
         // Hide animation container
         animationContainer.classList.add('hidden');
@@ -46,15 +49,12 @@ export function displayResult(videoUrl, resolvedSeed = null) {
         // Create and setup video element
         const videoElement = document.createElement('video');
         videoElement.controls = true;
-        videoElement.autoplay = true;
-        videoElement.loop = true;
-        videoElement.preload = 'auto';
+        videoElement.preload = 'metadata';
         videoElement.setAttribute('playsinline', '');
         videoElement.setAttribute('webkit-playsinline', '');
         videoElement.setAttribute('crossorigin', 'anonymous');
         videoElement.style.display = 'none'; // reveal after first playable event
         videoElement.style.width = '100%';
-        videoElement.style.height = 'auto';
         // Prefer <source> with explicit type to help some browsers
         const sourceEl = document.createElement('source');
         sourceEl.src = videoUrl;
@@ -107,14 +107,16 @@ export function displayResult(videoUrl, resolvedSeed = null) {
         resultContent.appendChild(videoContainer);
         
         // Add buttons after video
-        addResultButtons(videoUrl);
+        const resultTools = document.getElementById('result-tools') || resultContent;
+        if (resultTools !== resultContent) resultTools.replaceChildren();
+        addResultButtons(videoUrl, resultTools);
 
         // Show the resolved seed (plan 10.5.5) so the run is reproducible.
         if (resolvedSeed !== null && resolvedSeed !== undefined) {
             const seedEl = document.createElement('div');
             seedEl.className = 'result-seed';
             seedEl.textContent = `Seed: ${resolvedSeed}`;
-            resultContent.appendChild(seedEl);
+            resultTools.appendChild(seedEl);
             logDebug('Result resolved_seed displayed:', resolvedSeed);
         }
 
@@ -125,10 +127,11 @@ export function displayResult(videoUrl, resolvedSeed = null) {
         });
 
         // Show expiry notification
-        updateNotification(MESSAGES.NOTIFICATION.VIDEO_EXPIRY);
+        if (RUNPOD_MODE) updateNotification(MESSAGES.NOTIFICATION.VIDEO_EXPIRY);
+        else updateNotification('', false);
         
         logDebug('Result displayed:', videoUrl);
-    }, 500); // Wait for animation fade out
+    }, reduceMotion ? 0 : 250); // Wait for animation fade out
 }
 
 /**
@@ -266,8 +269,7 @@ function createShareButton(videoUrl) {
 }
 
 // Add result buttons
-function addResultButtons(videoUrl) {
-    const resultContent = document.querySelector('.result-content');
+function addResultButtons(videoUrl, resultContent) {
     const buttonsContainer = document.createElement('div');
     buttonsContainer.className = 'result-buttons';
     

@@ -22,6 +22,8 @@ import json
 import os
 import queue
 import random
+import re
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -53,6 +55,9 @@ from pipeline import runner  # noqa: E402
 import build_mode  # noqa: E402
 
 BUILD_PREFIX = "/build/"
+GENERATION_MEDIA_TYPE = "application/vnd.vidia.generation"
+MAX_GENERATION_HEADER = 1024 * 1024
+MAX_GENERATION_BODY = 400 * 1024 * 1024
 
 
 class LocalProgressRelay:
@@ -110,7 +115,7 @@ class _GenerationRelay:
 HUB = LocalProgressRelay()
 
 
-def run_generation(validated):
+def run_generation(validated, input_paths):
     """Run one generation through the pipeline. Returns the runner result."""
     generation_id = validated["generation_id"]
     relay = HUB.for_generation(generation_id)
@@ -130,7 +135,8 @@ def run_generation(validated):
     try:
         return runner.run_pipeline(generation_id, validated["user_id"],
                                    validated["params"], relay, progress,
-                                   run_type=validated.get("type", "full"))
+                                   run_type=validated.get("type", "full"),
+                                   input_paths=input_paths)
     finally:
         if progress:
             try:
@@ -191,11 +197,64 @@ class AppHandler(BaseHTTPRequestHandler):
         if parsed.path != "/generate":
             self._json(404, {"error": "Not found"})
             return
+        with tempfile.TemporaryDirectory(prefix="vidia-inputs-") as inputs_dir:
+            self._generate(inputs_dir)
+
+    def _read_generation(self, inputs_dir):
+        length = int(self.headers.get("Content-Length", 0))
+        if not 0 < length <= MAX_GENERATION_BODY:
+            raise ValueError("Invalid generation request size")
+        if self.headers.get_content_type() != GENERATION_MEDIA_TYPE:
+            if length > MAX_GENERATION_HEADER:
+                raise ValueError("Generation JSON is too large")
+            return json.loads(self.rfile.read(length)), {}
+
+        header = self.rfile.readline(min(length, MAX_GENERATION_HEADER + 1))
+        if not header.endswith(b"\n") or len(header) > MAX_GENERATION_HEADER:
+            raise ValueError("Invalid generation upload header")
+        envelope = json.loads(header)
+        if not isinstance(envelope, dict) or not isinstance(envelope.get("inputs"), list):
+            raise ValueError("Invalid generation input list")
+        inputs = envelope["inputs"]
+        if len(inputs) > 12:
+            raise ValueError("Too many generation inputs")
+
+        paths = {}
+        remaining = length - len(header)
+        for item in inputs:
+            if not isinstance(item, dict):
+                raise ValueError("Invalid generation input")
+            slot, name, size = (item.get(key) for key in ("slot", "name", "size"))
+            if (not isinstance(slot, str) or not re.fullmatch(r"in_[a-z0-9_]{1,64}", slot)
+                    or slot in paths or not isinstance(name, str)
+                    or type(size) is not int or not 0 < size <= remaining):
+                raise ValueError("Invalid generation input")
+            ext = os.path.splitext(name)[1].lower()
+            if not re.fullmatch(r"\.[a-z0-9]{1,8}", ext):
+                ext = ".bin"
+            path = os.path.join(inputs_dir, slot + ext)
+            with open(path, "wb") as output:
+                unread = size
+                while unread:
+                    chunk = self.rfile.read(min(unread, 1024 * 1024))
+                    if not chunk:
+                        raise ValueError("Incomplete generation input")
+                    output.write(chunk)
+                    unread -= len(chunk)
+            paths[slot] = path
+            remaining -= size
+        if remaining:
+            raise ValueError("Unexpected data after generation inputs")
+        return envelope.get("payload"), paths
+
+    def _generate(self, inputs_dir):
         try:
-            length = int(self.headers.get("Content-Length", 0))
-            payload = json.loads(self.rfile.read(length))
-        except (ValueError, json.JSONDecodeError):
-            self._json(400, {"error": "Invalid JSON body", "generation_id": None,
+            payload, input_paths = self._read_generation(inputs_dir)
+            if not isinstance(payload, dict):
+                raise ValueError("Invalid generation payload")
+        except ValueError as e:
+            self.close_connection = True
+            self._json(400, {"error": str(e), "generation_id": None,
                              "stage": None})
             return
 
@@ -219,7 +278,7 @@ class AppHandler(BaseHTTPRequestHandler):
         generation_id = validated["generation_id"]
         logger.info(f"[LOCAL] generate start generation_id={generation_id}")
         try:
-            result = run_generation(validated)
+            result = run_generation(validated, input_paths)
             self._json(200, {"status": "success",
                              "generation_id": generation_id,
                              "output_file": result.get("final_output"),
