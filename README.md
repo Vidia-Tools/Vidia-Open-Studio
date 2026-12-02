@@ -105,20 +105,20 @@ are available for non-commercial research under their public terms.
 
 ### Downstream attribution
 
-Under section 7(b) of the AGPL, preserve the following author attribution
-in the appropriate legal notices displayed by an interactive work that
-includes Vidia Open Studio code distributed with this notice and for which
-the maintainer can set attribution terms. Display it in the footer or an
-easy-to-find About or Credits screen.
+Every official Vidia Open Studio distribution issued or reissued by the
+maintainer must carry this notice. If it has an interactive interface, it
+must also display the linked credit below. This policy includes official
+reissues of older versions.
+
+Under section 7(b) of the AGPL, if your interactive app includes Vidia Open
+Studio code distributed under this notice for which the maintainer can set
+attribution terms, you must preserve the linked credit in the app's footer
+or in an easy-to-find About or Credits screen.
 
 [Built on Vidia Open Studio by Federico Arboleda](https://github.com/Vidia-Tools/Vidia-Open-Studio)
 
-The credit can be plain text with the link above. Existing license grants
-for versions previously distributed remain in effect.
-
-If you maintain a fork based on an earlier release, we welcome the same
-credit. It helps your users find the original source, setup instructions,
-and a starting point for building their own app.
+The link takes users to the original source and setup instructions.
+The license for a copy already distributed is the one it was issued under.
 
 ## Links
 
