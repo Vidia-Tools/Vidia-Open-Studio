@@ -103,6 +103,23 @@ repository. Some model weights listed in [the worker manifest](worker/dependenci
 have use restrictions. For example, [InsightFace's pretrained models](https://github.com/deepinsight/insightface#license)
 are available for non-commercial research under their public terms.
 
+### Downstream attribution
+
+Under section 7(b) of the AGPL, preserve the following author attribution
+in the appropriate legal notices displayed by an interactive work that
+includes Vidia Open Studio code distributed with this notice and for which
+the maintainer can set attribution terms. Display it in the footer or an
+easy-to-find About or Credits screen.
+
+[Built on Vidia Open Studio by Federico Arboleda](https://github.com/Vidia-Tools/Vidia-Open-Studio)
+
+The credit can be plain text with the link above. Existing license grants
+for versions previously distributed remain in effect.
+
+If you maintain a fork based on an earlier release, we welcome the same
+credit. It helps your users find the original source, setup instructions,
+and a starting point for building their own app.
+
 ## Links
 
 - GitHub (development, issues, pull requests): https://github.com/Vidia-Tools/Vidia-Open-Studio
